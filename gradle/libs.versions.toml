@@ -33,6 +33,7 @@ clikt = "5.2.1"
 compose = "1.13.0"
 compose-material3 = "1.13.0"
 compose-runtime-annotation = "1.13.1"
+compose-unstyled = "2.10.2"
 compose-windowSizeClass = "1.13.0"
 composables = "1.1.1"
 composeWebviewMultiplatform = "2.0.3"
@@ -106,6 +107,7 @@ compose-foundation = { module = "org.jetbrains.compose.foundation:foundation", v
 compose-material3 = { module = "org.jetbrains.compose.material3:material3", version.ref = "compose-material3" }
 compose-materialIconsExtended = { module = "org.jetbrains.compose.material:material-icons-extended", version.ref = "materialIconsExtended" }
 compose-navigation = { module = "org.jetbrains.androidx.navigation:navigation-compose", version.ref = "androidx-navigation" }
+compose-material-ripple = { module = "org.jetbrains.compose.material:material-ripple", version.ref = "compose" }
 compose-resources = { module = "org.jetbrains.compose.components:components-resources", version.ref = "compose" }
 compose-runtime = { module = "org.jetbrains.compose.runtime:runtime", version.ref = "compose" }
 compose-runtime-annotation = { module = "androidx.compose.runtime:runtime-annotation", version.ref = "compose-runtime-annotation" }
@@ -114,6 +116,15 @@ compose-ui-test = { module = "org.jetbrains.compose.ui:ui-test", version.ref = "
 compose-ui-tooling = { module = "org.jetbrains.compose.ui:ui-tooling", version.ref = "compose" }
 compose-ui-tooling-preview = { module = "org.jetbrains.compose.ui:ui-tooling-preview", version.ref = "compose" }
 compose-windowSizeClass = { module = "org.jetbrains.compose.material3:material3-window-size-class", version.ref = "compose-windowSizeClass" }
+composeunstyled-button = { module = "com.composables:composeunstyled-button", version.ref = "compose-unstyled" }
+composeunstyled-dropdown-menu = { module = "com.composables:composeunstyled-dropdown-menu", version.ref = "compose-unstyled" }
+composeunstyled-icon = { module = "com.composables:composeunstyled-icon", version.ref = "compose-unstyled" }
+composeunstyled-modal = { module = "com.composables:composeunstyled-modal", version.ref = "compose-unstyled" }
+composeunstyled-modal-bottom-sheet = { module = "com.composables:composeunstyled-modal-bottom-sheet", version.ref = "compose-unstyled" }
+composeunstyled-drawer = { module = "com.composables:composeunstyled-drawer", version.ref = "compose-unstyled" }
+composeunstyled-progress = { module = "com.composables:composeunstyled-progress", version.ref = "compose-unstyled" }
+composeunstyled-separators = { module = "com.composables:composeunstyled-separators", version.ref = "compose-unstyled" }
+composeunstyled-toggle-switch = { module = "com.composables:composeunstyled-toggle-switch", version.ref = "compose-unstyled" }
 composables = { module = "com.nomanr:composables", version.ref = "composables" }
 connectivity-core = { module = "dev.jordond.connectivity:connectivity-core", version.ref = "connectivity" }
 connectivity-device = { module = "dev.jordond.connectivity:connectivity-device", version.ref = "connectivity" }
@@ -192,6 +203,17 @@ gradlePlugin-kotlin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", ve
 gradlePlugin-compose = { module = "org.jetbrains.compose:compose-gradle-plugin", version.ref = "compose" }
 
 [bundles]
+compose-unstyled = [
+    "composeunstyled-button",
+    "composeunstyled-dropdown-menu",
+    "composeunstyled-icon",
+    "composeunstyled-modal",
+    "composeunstyled-modal-bottom-sheet",
+    "composeunstyled-drawer",
+    "composeunstyled-progress",
+    "composeunstyled-separators",
+    "composeunstyled-toggle-switch",
+]
 stateHolder = [
     "stateHolder",
     "stateHolder-dispatcher",

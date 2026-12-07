@@ -74,74 +74,6 @@ import now.shouldigooutside.core.ui.preview.AppPreview
  * target="_blank">Material Segmented Button</a>. Segmented buttons help people select options,
  * switch views, or sort elements.
  *
- * Toggleable segmented buttons should be used for cases where the selection is not mutually
- * exclusive.
- *
- * This should typically be used inside of a [MultiChoiceSegmentedButtonRow]
- *
- * @param checked whether this button is checked or not
- * @param onCheckedChange callback to be invoked when the button is clicked. therefore the change of
- *   checked state in requested.
- * @param shape the shape for this button
- * @param modifier the [Modifier] to be applied to this button
- * @param enabled controls the enabled state of this button. When `false`, this component will not
- *   respond to user input, and it will appear visually disabled and disabled to accessibility
- *   services.
- * @param colors [SegmentedButtonColors] that will be used to resolve the colors used for this
- * @param border the border for this button, see [SegmentedButtonColors] Button in different states
- * @param interactionSource an optional hoisted [MutableInteractionSource] for observing and
- *   emitting [Interaction]s for this button. You can use this to change the button's appearance or
- *   preview the button in different states. Note that if `null` is provided, interactions will
- *   still happen internally.
- * @param label content to be rendered inside this button
- */
-@Composable
-public fun MultiChoiceSegmentedButtonRowScope.SegmentedButton(
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
-    shape: Shape,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-    colors: SegmentedButtonColors = SegmentedButtonDefaults.colors(),
-    border: BorderStroke =
-        SegmentedButtonDefaults.borderStroke(colors.borderColor(enabled, checked)),
-    interactionSource: MutableInteractionSource? = null,
-    label: @Composable () -> Unit,
-) {
-    @Suppress("NAME_SHADOWING")
-    val interactionSource = interactionSource ?: remember { MutableInteractionSource() }
-    val containerColor = colors.containerColor(enabled, checked)
-    val contentColor = colors.contentColor(enabled, checked)
-    val interactionCount = interactionSource.interactionCountAsState()
-
-    Surface(
-        modifier =
-            modifier
-                .weight(1f)
-                .interactionZIndex(checked, interactionCount)
-                .defaultMinSize(
-                    minWidth = SegmentedButtonDefaults.MinHeight,
-                    minHeight = SegmentedButtonDefaults.MinHeight,
-                ),
-        checked = checked,
-        onCheckedChange = onCheckedChange,
-        enabled = enabled,
-        shape = shape,
-        color = containerColor,
-        contentColor = contentColor,
-        border = border,
-        indication = null,
-        interactionSource = interactionSource,
-    ) {
-        SegmentedButtonContent(label)
-    }
-}
-
-/**
- * <a href="https://m3.material.io/components/segmented-buttons/overview" class="external"
- * target="_blank">Material Segmented Button</a>. Segmented buttons help people select options,
- * switch views, or sort elements.
- *
  * Selectable segmented buttons should be used for cases where the selection is mutually exclusive,
  * when only one button can be selected at a time.
  *
@@ -248,43 +180,6 @@ public fun SingleChoiceSegmentedButtonRow(
     }
 }
 
-/**
- * <a href="https://m3.material.io/components/segmented-buttons/overview" class="external"
- * target="_blank">Material Segmented Button</a>.
- *
- * A Layout to correctly position, size, and add semantics to [SegmentedButton]s in a Row. It
- * handles overlapping items so that strokes of the item are correctly on top of each other.
- *
- * [MultiChoiceSegmentedButtonRow] is used when the selection allows multiple value, for correct
- * semantics.
- *
- * @param modifier the [Modifier] to be applied to this row
- * @param space the dimension of the overlap between buttons. Should be equal to the stroke width
- *   used on the items.
- * @param elevation the elevation of the container of the buttons
- * @param content the content of this Segmented Button Row, typically a sequence of
- *   [SegmentedButton]s
- */
-@Composable
-public fun MultiChoiceSegmentedButtonRow(
-    modifier: Modifier = Modifier,
-    space: Dp = SegmentedButtonDefaults.BorderWidth,
-    elevation: BrutalElevation = SegmentedButtonDefaults.Elevation,
-    content: @Composable MultiChoiceSegmentedButtonRowScope.() -> Unit,
-) {
-    Row(
-        modifier =
-            modifier
-                .defaultMinSize(minHeight = SegmentedButtonDefaults.ContainerHeight)
-                .width(IntrinsicSize.Min),
-        horizontalArrangement = Arrangement.spacedBy(-space),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        val scope = remember { MultiChoiceSegmentedButtonScopeWrapper(this) }
-        scope.content()
-    }
-}
-
 @Composable
 private fun SegmentedButtonContent(content: @Composable () -> Unit) {
     Box(
@@ -367,9 +262,6 @@ private fun InteractionSource.interactionCountAsState(): State<Int> {
 
 /** Scope for the children of a [SingleChoiceSegmentedButtonRow] */
 public interface SingleChoiceSegmentedButtonRowScope : RowScope
-
-/** Scope for the children of a [MultiChoiceSegmentedButtonRow] */
-public interface MultiChoiceSegmentedButtonRowScope : RowScope
 
 // Contains defaults to be used with [SegmentedButtonRow] and [SegmentedButton]
 @Stable
@@ -478,7 +370,7 @@ public object SegmentedButtonDefaults {
     /**
      * Default factory for Segmented Button [BorderStroke] can be customized through [width], and
      * [color]. When using a width different than default make sure to also update
-     * [MultiChoiceSegmentedButtonRow] or [SingleChoiceSegmentedButtonRow] space param.
+     * [SingleChoiceSegmentedButtonRow] space param.
      */
     @Composable
     public fun borderStroke(
@@ -668,11 +560,6 @@ private const val CHECKED_Z_INDEX_FACTOR = 5f
 private class SingleChoiceSegmentedButtonScopeWrapper(
     scope: RowScope,
 ) : SingleChoiceSegmentedButtonRowScope,
-    RowScope by scope
-
-private class MultiChoiceSegmentedButtonScopeWrapper(
-    scope: RowScope,
-) : MultiChoiceSegmentedButtonRowScope,
     RowScope by scope
 
 @Preview

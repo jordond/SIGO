@@ -27,6 +27,8 @@ kotlin {
 
             implementation(libs.compose.navigation)
             implementation(libs.compose.material3)
+            implementation(libs.compose.material.ripple)
+            implementation(libs.bundles.compose.unstyled)
             api(libs.compass.geolocation)
             api(libs.compose.windowSizeClass)
             api(libs.composables)
