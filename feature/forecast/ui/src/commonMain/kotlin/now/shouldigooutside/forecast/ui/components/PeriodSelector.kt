@@ -49,7 +49,7 @@ internal fun PeriodSelector(
 ) {
     DropdownMenu(
         expanded = show,
-        onDismissRequest = { update(false) },
+        onExpandedChange = update,
         modifier = modifier,
         anchor = {
             Button(
@@ -76,10 +76,7 @@ internal fun PeriodSelector(
                         style = AppTheme.typography.h3,
                     )
                 },
-                onClick = {
-                    update(false)
-                    changePeriod(entry)
-                },
+                onClick = { changePeriod(entry) },
             )
             if (index != entries.lastIndex) {
                 HorizontalDivider()

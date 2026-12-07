@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
@@ -170,6 +171,7 @@ internal fun ButtonComponent(
             color = style.colors.borderColor,
         )
     }
+    val minConstraints = remember { MinConstraintsRelay() }
 
     val shadowElevation = style.elevation?.shadowElevation(enabled, interactionSource)?.value ?: 0.dp
 
@@ -198,7 +200,8 @@ internal fun ButtonComponent(
                         .defaultMinSize(minHeight = minHeight)
                         .border(borderStroke, style.shape)
                         .background(color = containerColor, shape = style.shape)
-                        .clip(style.shape),
+                        .clip(style.shape)
+                        .captureMinConstraints(minConstraints),
                 indication = indication,
                 interactionSource = interactionSource,
             ) {
@@ -209,12 +212,44 @@ internal fun ButtonComponent(
                     loadingContent = loadingContent,
                     contentColor = contentColor,
                     content = content,
-                    modifier = Modifier.padding(contentPadding),
+                    modifier = Modifier
+                        .applyCapturedMinConstraints(minConstraints)
+                        .padding(contentPadding),
                 )
             }
         }
     }
 }
+
+/**
+ * Carries the minimum constraints of a button's box to its content. The box of `UnstyledButton`
+ * loosens them for its child, while the `Surface` the buttons were built on passed them on.
+ */
+internal class MinConstraintsRelay {
+    var minWidth: Int = 0
+    var minHeight: Int = 0
+}
+
+/** Records the minimum constraints the box of the button is measured with. Apply it last. */
+internal fun Modifier.captureMinConstraints(relay: MinConstraintsRelay): Modifier =
+    layout { measurable, constraints ->
+        relay.minWidth = constraints.minWidth
+        relay.minHeight = constraints.minHeight
+        val placeable = measurable.measure(constraints)
+        layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+    }
+
+/** Measures the content with the minimum constraints recorded by [captureMinConstraints]. */
+internal fun Modifier.applyCapturedMinConstraints(relay: MinConstraintsRelay): Modifier =
+    layout { measurable, constraints ->
+        val placeable = measurable.measure(
+            constraints.copy(
+                minWidth = relay.minWidth.coerceIn(constraints.minWidth, constraints.maxWidth),
+                minHeight = relay.minHeight.coerceIn(constraints.minHeight, constraints.maxHeight),
+            ),
+        )
+        layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+    }
 
 @Composable
 private fun DefaultButtonContent(

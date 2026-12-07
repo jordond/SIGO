@@ -84,7 +84,7 @@ internal fun Header(
                 DropdownMenu(
                     expanded = showActivityDropdown,
                     containerColor = AppTheme.colors.tertiary,
-                    onDismissRequest = { showActivityDropdown = false },
+                    onExpandedChange = { showActivityDropdown = it },
                     anchor = {
                         Button(
                             onClick = { showActivityDropdown = !showActivityDropdown },
@@ -110,10 +110,7 @@ internal fun Header(
                                     style = AppTheme.typography.h3,
                                 )
                             },
-                            onClick = {
-                                showActivityDropdown = false
-                                changeActivity(activity)
-                            },
+                            onClick = { changeActivity(activity) },
                             colors = MenuDefaults.itemColors(
                                 textColor = AppTheme.colors.onTertiary,
                             ),

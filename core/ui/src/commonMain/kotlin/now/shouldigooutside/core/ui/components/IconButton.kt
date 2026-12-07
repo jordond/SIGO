@@ -142,6 +142,7 @@ private fun IconButtonComponent(
             color = style.colors.borderColor,
         )
     }
+    val minConstraints = remember { MinConstraintsRelay() }
 
     val shadowElevation = style.elevation?.shadowElevation(enabled, interactionSource)?.value ?: 0.dp
 
@@ -172,19 +173,16 @@ private fun IconButtonComponent(
                             minHeight = IconButtonDefaults.ButtonSize,
                         ).border(borderStroke, style.shape)
                         .background(color = containerColor, shape = style.shape)
-                        .clip(style.shape),
+                        .clip(style.shape)
+                        .captureMinConstraints(minConstraints),
                 indication = indication,
                 interactionSource = interactionSource,
             ) {
-                // UnstyledButton does not propagate its minimum size to its content, so the
-                // content box repeats it to keep the loading crossfade sized to the button.
                 Box(
                     modifier =
                         Modifier
-                            .defaultMinSize(
-                                minWidth = IconButtonDefaults.ButtonSize,
-                                minHeight = IconButtonDefaults.ButtonSize,
-                            ).padding(contentPadding),
+                            .applyCapturedMinConstraints(minConstraints)
+                            .padding(contentPadding),
                     contentAlignment = Alignment.Center,
                 ) {
                     Crossfade(
