@@ -198,19 +198,32 @@ public class BottomSheetNavigator(
                         }
                     }
                 }
+                // The sheet reports a dismissal and so does a programmatic hide, so the entry
+                // is popped once, whichever arrives first.
+                var popped = false
                 onDismissRequest = {
                     sheetEnabled = false
-                    retainedEntry?.let {
-                        state.pop(popUpTo = it, saveState = false)
+                    if (!popped) {
+                        popped = true
+                        retainedEntry?.let {
+                            state.pop(popUpTo = it, saveState = false)
+                        }
                     }
                 }
 
                 animateToDismiss = {
-                    scope
-                        .launch { sheetState.hide() }
-                        .invokeOnCompletion {
-                            onDismissRequest()
-                        }
+                    if (sheetState.isVisible) {
+                        scope
+                            .launch { sheetState.hide() }
+                            .invokeOnCompletion {
+                                // A vetoed hide leaves the sheet where it is, and so the entry too.
+                                if (!sheetState.isVisible) {
+                                    onDismissRequest()
+                                }
+                            }
+                    } else {
+                        onDismissRequest()
+                    }
                 }
             }
 
