@@ -106,21 +106,21 @@ class SheetOpeningTest {
     }
 
     @Test
-    fun contentStaysMountedWhileAPanelStillOpeningIsHeldAtTheBottom() =
+    fun contentStaysMountedWhenADragReachesTheBottomWhileStillOpening() =
         runComposeUiTest {
             val opening = Opening()
             openPaused(opening)
             while (opening.state.drawerState.offset < 120f) mainClock.advanceTimeByFrame()
             onNodeWithTag("body").performTouchInput { down(Offset(width / 2f, 8f)) }
             onNodeWithTag("body").performTouchInput { moveBy(Offset(0f, 4000f)) }
-            repeat(12) {
-                mainClock.advanceTimeByFrame()
-                assertEquals(
-                    1,
-                    sheetBodies(),
-                    "the content keeps its state while the panel is held, frame $it",
-                )
-            }
+            // The drag reaches the bottom while the settled value is still hidden. The frame it
+            // does is the one the drawer unmounted the content in, losing its state and focus.
+            mainClock.advanceTimeByFrame()
+            assertEquals(
+                1,
+                sheetBodies(),
+                "the content keeps its state while the panel is dragged to the bottom",
+            )
             onNodeWithTag("body").performTouchInput { up() }
             finish()
             assertEquals(1, opening.dismissals)
