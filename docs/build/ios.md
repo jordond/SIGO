@@ -54,6 +54,12 @@ kit xcode
 
 Or open `apps/ios/iosApp.xcodeproj` directly. There is no separate `.xcworkspace`.
 
+To build, install and launch on a simulator without opening Xcode:
+
+```shell
+kit app run ios
+```
+
 The first time you open the project, Xcode will download SPM dependencies (Firebase SDK and its
 transitive packages). This can take a few minutes.
 

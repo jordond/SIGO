@@ -24,6 +24,7 @@ export default defineConfig({
       ],
       test: 'jvmTest',
       build: 'compileDebugKotlin',
+      dev: ':apps:desktop:run',
     },
     server: {
       kind: 'docker',
