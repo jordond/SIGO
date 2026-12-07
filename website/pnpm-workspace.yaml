@@ -2,3 +2,5 @@ allowBuilds:
   esbuild: true
   sharp: true
   workerd: true
+  "@firebase/util": false
+  protobufjs: false

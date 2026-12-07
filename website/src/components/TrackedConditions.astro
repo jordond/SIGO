@@ -42,26 +42,24 @@ const metrics = [
 
     <div class="content-area">
       <div class="metrics-grid">
-        {
-          metrics.map((metric, i) => (
-            <article
-              class={`metric-card reveal reveal-delay-${i + 1}`}
-              style={`--card-rotate: ${metric.rotate};`}
+        {metrics.map((metric, i) => (
+          <article
+            class={`metric-card reveal reveal-delay-${i + 1}`}
+            style={`--card-rotate: ${metric.rotate};`}
+          >
+            <div
+              class="icon-badge"
+              style={`background-color: ${metric.badgeColor};`}
+              aria-hidden="true"
             >
-              <div
-                class="icon-badge"
-                style={`background-color: ${metric.badgeColor};`}
-                aria-hidden="true"
-              >
-                <Fragment set:html={metric.icon} />
-              </div>
-              <div class="card-body">
-                <h3 class="card-title">{metric.title}</h3>
-                <p class="card-desc">{metric.desc}</p>
-              </div>
-            </article>
-          ))
-        }
+              <Fragment set:html={metric.icon} />
+            </div>
+            <div class="card-body">
+              <h3 class="card-title">{metric.title}</h3>
+              <p class="card-desc">{metric.desc}</p>
+            </div>
+          </article>
+        ))}
       </div>
 
       <div class="phone-wrap reveal reveal-delay-2">
