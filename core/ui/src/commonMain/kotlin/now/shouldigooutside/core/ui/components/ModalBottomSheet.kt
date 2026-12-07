@@ -23,16 +23,19 @@ import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.composeunstyled.DragHandle
 import com.composeunstyled.DrawerPanelAlignment
+import com.composeunstyled.DrawerScope
 import com.composeunstyled.Overlay
 import com.composeunstyled.Panel
 import com.composeunstyled.UnstyledDrawer
@@ -64,16 +67,18 @@ public fun ModalBottomSheet(
 
     val currentOnDismissRequest by rememberUpdatedState(onDismissRequest)
     val scrimColor = AppTheme.colors.scrim
-    val shape = BottomSheetDefaults.ModalBottomSheetShape
-    val contentWindowInsets = BottomSheetDefaults.parent.windowInsets
-    val ime = WindowInsets.ime
 
-    LaunchedEffect(sheetState) { sheetState.show() }
+    // Attach before the effects below run, they only move a sheet that is in composition.
+    DisposableEffect(sheetState) {
+        sheetState.attach()
+        onDispose { sheetState.detach() }
+    }
+    LaunchedEffect(sheetState) { sheetState.present() }
+    LaunchedEffect(sheetState) { sheetState.reportDismissals { currentOnDismissRequest() } }
 
     UnstyledDrawer(
         state = sheetState.drawerState,
         gesturesEnabled = sheetGesturesEnabled,
-        onDismissed = { currentOnDismissRequest() },
         overlay = {
             Overlay(
                 modifier = Modifier.fillMaxSize().background(scrimColor),
@@ -82,44 +87,80 @@ public fun ModalBottomSheet(
             )
         },
     ) {
-        // The sheet is its own window, nothing resizes it for the keyboard, so the viewport stops
-        // above the IME. The inset is then consumed so the content does not pad for it twice.
-        Viewport(
-            modifier = Modifier.fillMaxSize(),
-            panelAlignment = DrawerPanelAlignment.Center,
-            windowInsets = ime,
+        // While hidden the drawer composes its content in place, wherever the sheet is called
+        // from: with unbounded constraints inside a scrolling parent, and a second time once the
+        // modal opens. The drawer only does that while it is not presented, so composing the
+        // sheet only while it is leaves the modal as the one place it is composed, and the window
+        // whose insets it has to respect.
+        if (sheetState.isPresented || LocalInspectionMode.current) {
+            SheetViewport(
+                sheetState = sheetState,
+                modifier = modifier,
+                sheetGesturesEnabled = sheetGesturesEnabled,
+                dragHandle = dragHandle,
+                containerColor = containerColor,
+                contentColor = contentColor,
+                border = border,
+                content = content,
+            )
+        }
+    }
+}
+
+@Composable
+private fun DrawerScope.SheetViewport(
+    sheetState: SheetState,
+    modifier: Modifier,
+    sheetGesturesEnabled: Boolean,
+    dragHandle: @Composable (() -> Unit)?,
+    containerColor: Color,
+    contentColor: Color,
+    border: Boolean,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val shape = BottomSheetDefaults.ModalBottomSheetShape
+    val contentWindowInsets = BottomSheetDefaults.parent.windowInsets
+    val ime = WindowInsets.ime
+
+    // The sheet is its own window, nothing resizes it for the keyboard, so the viewport stops
+    // above the IME. The inset is then consumed so the content does not pad for it twice.
+    Viewport(
+        modifier = Modifier.fillMaxSize(),
+        panelAlignment = DrawerPanelAlignment.Center,
+        windowInsets = ime,
+    ) {
+        Panel(
+            modifier = modifier
+                .widthIn(max = BottomSheetDefaults.parent.SheetMaxWidth)
+                .fillMaxWidth()
+                .consumeWindowInsets(ime),
         ) {
-            Panel(
-                modifier = modifier
-                    .widthIn(max = BottomSheetDefaults.parent.SheetMaxWidth)
+            Column(
+                Modifier
                     .fillMaxWidth()
-                    .consumeWindowInsets(ime),
+                    .background(color = containerColor, shape = shape)
+                    .then(
+                        if (border) Modifier.brutalBorder(shape = shape, width = 8.dp) else Modifier,
+                    ).windowInsetsPadding(contentWindowInsets),
             ) {
-                Column(
-                    Modifier
-                        .fillMaxWidth()
-                        .background(color = containerColor, shape = shape)
-                        .then(
-                            if (border) Modifier.brutalBorder(shape = shape, width = 8.dp) else Modifier,
-                        ).windowInsetsPadding(contentWindowInsets),
-                ) {
-                    if (dragHandle != null) {
-                        DragHandle(
-                            modifier = Modifier
-                                .align(Alignment.CenterHorizontally)
-                                .clickable(interactionSource = null, indication = null) {
-                                    sheetState.drawerState.targetValue = SheetValue.Hidden
-                                },
-                        ) {
-                            dragHandle()
+                if (dragHandle != null) {
+                    val handleModifier = Modifier
+                        .align(Alignment.CenterHorizontally)
+                        .clickable(interactionSource = null, indication = null) {
+                            sheetState.drawerState.targetValue = SheetValue.Hidden
                         }
+                    if (sheetGesturesEnabled) {
+                        // Adds the dismiss, expand and collapse actions and focus.
+                        DragHandle(modifier = handleModifier) { dragHandle() }
+                    } else {
+                        Box(handleModifier) { dragHandle() }
                     }
-                    CompositionLocalProvider(
-                        LocalContainerColor provides containerColor,
-                        LocalContentColor provides contentColor,
-                    ) {
-                        content()
-                    }
+                }
+                CompositionLocalProvider(
+                    LocalContainerColor provides containerColor,
+                    LocalContentColor provides contentColor,
+                ) {
+                    content()
                 }
             }
         }

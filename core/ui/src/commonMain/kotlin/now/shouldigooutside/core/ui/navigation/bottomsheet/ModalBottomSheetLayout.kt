@@ -32,7 +32,7 @@ public fun ModalBottomSheetLayout(
     }
 
     ModalBottomSheet(
-        onDismissRequest = bottomSheetNavigator.onDismissRequest,
+        onDismissRequest = { bottomSheetNavigator.onDismissRequest() },
         modifier = sheetModifier,
         sheetState = bottomSheetNavigator.sheetState,
         content = bottomSheetNavigator.sheetContent,

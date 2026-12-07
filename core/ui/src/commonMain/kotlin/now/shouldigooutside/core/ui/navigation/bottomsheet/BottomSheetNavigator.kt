@@ -25,7 +25,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.transform
 import kotlinx.coroutines.launch
 import now.shouldigooutside.core.ui.components.bottomsheet.SheetState
@@ -172,13 +171,15 @@ public class BottomSheetNavigator(
                 transitionsInProgressEntries.forEach(state::markTransitionComplete)
             }
             LaunchedEffect(sheetState, retainedEntry) {
-                snapshotFlow { sheetState.isVisible }
-                    // We are only interested in changes in the sheet's visibility
-                    .distinctUntilChanged()
-                    // distinctUntilChanged emits the initial value which we don't need
-                    .drop(1)
-                    .collect { visible ->
-                        if (visible) {
+                // The entry's transition ends once the sheet has finished opening. A state left
+                // open by an earlier sheet is put back to hidden before this sheet opens, and
+                // never counts: its target is hidden.
+                snapshotFlow {
+                    sheetState.currentValue != SheetValue.Hidden &&
+                        sheetState.targetValue != SheetValue.Hidden
+                }.distinctUntilChanged()
+                    .collect { shown ->
+                        if (shown) {
                             currentOnSheetShown()
                         }
                     }
@@ -199,30 +200,37 @@ public class BottomSheetNavigator(
                     }
                 }
                 // The sheet reports a dismissal and so does a programmatic hide, so the entry
-                // is popped once, whichever arrives first.
+                // is popped once, whichever arrives first. The entry is captured: a hide that
+                // outlives its sheet must not pop, or disable, the sheet that replaced it.
+                val entry = retainedEntry
                 var popped = false
-                onDismissRequest = {
-                    sheetEnabled = false
+                val dismiss = {
+                    if (retainedEntry === entry) {
+                        sheetEnabled = false
+                    }
                     if (!popped) {
                         popped = true
-                        retainedEntry?.let {
-                            state.pop(popUpTo = it, saveState = false)
+                        if (entry != null && backStack.value.contains(entry)) {
+                            state.pop(popUpTo = entry, saveState = false)
                         }
                     }
                 }
+                onDismissRequest = dismiss
 
                 animateToDismiss = {
-                    if (sheetState.isVisible) {
+                    // The sheet only animates out while it is composed and showing, otherwise
+                    // there is nothing to wait for.
+                    if (sheetState.isVisible && sheetState.isAttached) {
                         scope
                             .launch { sheetState.hide() }
                             .invokeOnCompletion {
                                 // A vetoed hide leaves the sheet where it is, and so the entry too.
-                                if (!sheetState.isVisible) {
-                                    onDismissRequest()
+                                if (!sheetState.isVisible || !sheetState.isAttached) {
+                                    dismiss()
                                 }
                             }
                     } else {
-                        onDismissRequest()
+                        dismiss()
                     }
                 }
             }
