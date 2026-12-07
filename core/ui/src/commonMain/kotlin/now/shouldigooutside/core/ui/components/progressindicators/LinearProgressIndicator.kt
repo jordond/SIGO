@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.progressSemantics
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.runtime.Composable
@@ -34,9 +33,6 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.semantics.ProgressBarRangeInfo
-import androidx.compose.ui.semantics.progressBarRangeInfo
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -45,6 +41,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.composeunstyled.UnstyledProgress
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import now.shouldigooutside.core.resources.Res
@@ -100,90 +97,90 @@ public fun LinearProgressIndicator(
         shape = shape,
         elevation = elevation,
         color = borderColor,
-        modifier = modifier.semantics(mergeDescendants = true) {
-            progressBarRangeInfo = ProgressBarRangeInfo(currentProgress, 0f..1f)
-        },
+        modifier = modifier,
     ) {
-        Surface(
-            shape = shape,
-            border = border,
-            color = trackColor,
-            shadowElevation = 0.dp,
-        ) {
-            Box {
-                Canvas(
-                    modifier = Modifier
-                        .height(height)
-                        .fillMaxWidth(),
-                ) {
-                    val strokeWidth = size.height
-                    drawLinearIndicatorTrack(trackColor, strokeWidth, strokeCap)
-
-                    val progressEndPosition = getProgressEndPosition(
-                        progress = currentProgress,
-                        width = size.width,
-                        strokeWidth = strokeWidth,
-                        strokeCap = strokeCap,
-                    )
-
-                    if (textPosition == ProgressTextPosition.Follow) {
-                        progressPositionOffset = progressEndPosition - (strokeWidth * 1.1f)
-                    }
-
-                    drawLinearIndicator(
-                        startFraction = 0f,
-                        endFraction = currentProgress,
-                        color = color,
-                        strokeWidth = strokeWidth,
-                        strokeCap = strokeCap,
-                        isDeterminant = true,
-                    )
-                    if (showEndMarker && coercedProgress() > 0f && coercedProgress() < 1f) {
-                        drawProgressEndMarker(
-                            markerPosition = progressEndPosition,
-                            color = borderColor,
-                            markerWidth = border.width.toPx(),
-                            strokeCap = strokeCap,
-                        )
-                    }
-                }
-
-                if (textPosition != ProgressTextPosition.None) {
-                    val textWidth = remember(height) { height * 1.3f }
-                    val percentText = Res.string.progress.get(percentValue)
-                    val percentStyle = remember(progressTextStyle) {
-                        progressTextStyle.copy(
-                            fontWeight = FontWeight.Black,
-                            fontSize = 10.sp,
-                            textAlign = TextAlign.Center,
-                        )
-                    }
-
-                    Box(
+        UnstyledProgress(progress = currentProgress) {
+            Surface(
+                shape = shape,
+                border = border,
+                color = trackColor,
+                shadowElevation = 0.dp,
+            ) {
+                Box {
+                    Canvas(
                         modifier = Modifier
                             .height(height)
-                            .let { currentModifier ->
-                                if (progressTextAlignment == null) {
-                                    currentModifier
-                                } else {
-                                    currentModifier.then(Modifier.align(progressTextAlignment))
-                                }
-                            }.graphicsLayer {
-                                if (textPosition == ProgressTextPosition.Follow) {
-                                    translationX = progressPositionOffset - (height * 0.3f).toPx()
-                                }
-                            },
+                            .fillMaxWidth(),
                     ) {
-                        BasicText(
-                            text = percentText,
-                            style = percentStyle,
-                            maxLines = 1,
-                            autoSize = TextAutoSize.StepBased(minFontSize = 10.sp),
-                            modifier = Modifier
-                                .width(textWidth)
-                                .padding(horizontal = 8.dp)
-                                .align(Alignment.Center),
+                        val strokeWidth = size.height
+                        drawLinearIndicatorTrack(trackColor, strokeWidth, strokeCap)
+
+                        val progressEndPosition = getProgressEndPosition(
+                            progress = currentProgress,
+                            width = size.width,
+                            strokeWidth = strokeWidth,
+                            strokeCap = strokeCap,
                         )
+
+                        if (textPosition == ProgressTextPosition.Follow) {
+                            progressPositionOffset = progressEndPosition - (strokeWidth * 1.1f)
+                        }
+
+                        drawLinearIndicator(
+                            startFraction = 0f,
+                            endFraction = currentProgress,
+                            color = color,
+                            strokeWidth = strokeWidth,
+                            strokeCap = strokeCap,
+                            isDeterminant = true,
+                        )
+                        if (showEndMarker && coercedProgress() > 0f && coercedProgress() < 1f) {
+                            drawProgressEndMarker(
+                                markerPosition = progressEndPosition,
+                                color = borderColor,
+                                markerWidth = border.width.toPx(),
+                                strokeCap = strokeCap,
+                            )
+                        }
+                    }
+
+                    if (textPosition != ProgressTextPosition.None) {
+                        val textWidth = remember(height) { height * 1.3f }
+                        val percentText = Res.string.progress.get(percentValue)
+                        val percentStyle = remember(progressTextStyle) {
+                            progressTextStyle.copy(
+                                fontWeight = FontWeight.Black,
+                                fontSize = 10.sp,
+                                textAlign = TextAlign.Center,
+                            )
+                        }
+
+                        Box(
+                            modifier = Modifier
+                                .height(height)
+                                .let { currentModifier ->
+                                    if (progressTextAlignment == null) {
+                                        currentModifier
+                                    } else {
+                                        currentModifier.then(Modifier.align(progressTextAlignment))
+                                    }
+                                }.graphicsLayer {
+                                    if (textPosition == ProgressTextPosition.Follow) {
+                                        translationX = progressPositionOffset - (height * 0.3f).toPx()
+                                    }
+                                },
+                        ) {
+                            BasicText(
+                                text = percentText,
+                                style = percentStyle,
+                                maxLines = 1,
+                                autoSize = TextAutoSize.StepBased(minFontSize = 10.sp),
+                                modifier = Modifier
+                                    .width(textWidth)
+                                    .padding(horizontal = 8.dp)
+                                    .align(Alignment.Center),
+                            )
+                        }
                     }
                 }
             }
@@ -279,38 +276,40 @@ public fun LinearProgressIndicator(
         shape = shape,
         elevation = elevation,
         color = borderColor,
-        modifier = modifier.progressSemantics(),
+        modifier = modifier,
     ) {
-        Surface(
-            shape = shape,
-            border = border,
-            color = trackColor,
-            shadowElevation = 0.dp,
-        ) {
-            Canvas(
-                modifier = Modifier
-                    .height(height)
-                    .fillMaxWidth(),
+        UnstyledProgress {
+            Surface(
+                shape = shape,
+                border = border,
+                color = trackColor,
+                shadowElevation = 0.dp,
             ) {
-                val strokeWidth = size.height
-                drawLinearIndicatorTrack(trackColor, strokeWidth, strokeCap)
-                if (firstLineHead.value - firstLineTail.value > 0) {
-                    drawLinearIndicator(
-                        startFraction = firstLineHead.value,
-                        endFraction = firstLineTail.value,
-                        color = color,
-                        strokeWidth = strokeWidth,
-                        strokeCap = strokeCap,
-                    )
-                }
-                if (secondLineHead.value - secondLineTail.value > 0) {
-                    drawLinearIndicator(
-                        startFraction = secondLineHead.value,
-                        endFraction = secondLineTail.value,
-                        color = color,
-                        strokeWidth = strokeWidth,
-                        strokeCap = strokeCap,
-                    )
+                Canvas(
+                    modifier = Modifier
+                        .height(height)
+                        .fillMaxWidth(),
+                ) {
+                    val strokeWidth = size.height
+                    drawLinearIndicatorTrack(trackColor, strokeWidth, strokeCap)
+                    if (firstLineHead.value - firstLineTail.value > 0) {
+                        drawLinearIndicator(
+                            startFraction = firstLineHead.value,
+                            endFraction = firstLineTail.value,
+                            color = color,
+                            strokeWidth = strokeWidth,
+                            strokeCap = strokeCap,
+                        )
+                    }
+                    if (secondLineHead.value - secondLineTail.value > 0) {
+                        drawLinearIndicator(
+                            startFraction = secondLineHead.value,
+                            endFraction = secondLineTail.value,
+                            color = color,
+                            strokeWidth = strokeWidth,
+                            strokeCap = strokeCap,
+                        )
+                    }
                 }
             }
         }

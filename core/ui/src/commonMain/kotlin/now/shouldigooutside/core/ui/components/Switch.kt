@@ -1,42 +1,33 @@
 package now.shouldigooutside.core.ui.components
 
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.indication
-import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.launch
+import com.composeunstyled.Thumb
+import com.composeunstyled.Track
+import com.composeunstyled.UnstyledSwitch
 import now.shouldigooutside.core.ui.AppTheme
 import now.shouldigooutside.core.ui.LocalContainerColor
 import now.shouldigooutside.core.ui.LocalContentColor
@@ -44,16 +35,15 @@ import now.shouldigooutside.core.ui.LocalThemeIsDark
 import now.shouldigooutside.core.ui.components.SwitchDefaults.RippleRadius
 import now.shouldigooutside.core.ui.components.SwitchDefaults.SwitchHeight
 import now.shouldigooutside.core.ui.components.SwitchDefaults.SwitchWidth
+import now.shouldigooutside.core.ui.components.SwitchDefaults.ThumbAnimationMillis
 import now.shouldigooutside.core.ui.components.SwitchDefaults.ThumbBorderWidth
+import now.shouldigooutside.core.ui.components.SwitchDefaults.ThumbInset
 import now.shouldigooutside.core.ui.components.SwitchDefaults.ThumbSize
-import now.shouldigooutside.core.ui.components.SwitchDefaults.ThumbSizeStateOffset
 import now.shouldigooutside.core.ui.components.SwitchDefaults.TrackBorderWidth
 import now.shouldigooutside.core.ui.components.SwitchDefaults.TrackShape
-import now.shouldigooutside.core.ui.components.SwitchDefaults.UncheckedThumbSize
 import now.shouldigooutside.core.ui.contentColorFor
 import now.shouldigooutside.core.ui.foundation.ripple
 import now.shouldigooutside.core.ui.preview.AppPreview
-import kotlin.math.roundToInt
 
 @Composable
 public fun Switch(
@@ -65,132 +55,75 @@ public fun Switch(
     colors: SwitchColors = SwitchDefaults.colors(),
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
 ) {
-    val scope = rememberCoroutineScope()
-    val pressed by interactionSource.collectIsPressedAsState()
-
-    val animationState =
-        remember {
-            SwitchAnimationState(checked, pressed)
-        }
-
-    LaunchedEffect(checked, pressed) {
-        animationState.animateTo(checked, pressed, scope)
-    }
-
-    val toggleableModifier =
-        if (onCheckedChange != null) {
-            Modifier.toggleable(
-                value = checked,
-                onValueChange = onCheckedChange,
-                enabled = enabled,
-                role = Role.Switch,
-                interactionSource = interactionSource,
-                indication = null,
-            )
-        } else {
-            Modifier
-        }
-
-    BrutalContainer(
-        shape = TrackShape,
-        elevation = BrutalElevationDefaults.Small.default,
-    ) {
-        SwitchComponent(
-            modifier = modifier.then(toggleableModifier),
-            checked = checked,
-            enabled = enabled,
-            colors = colors,
-            interactionSource = interactionSource,
-            thumbContent = thumbContent,
-            thumbPosition = animationState.thumbPosition.value,
-            thumbSizeOffset = animationState.thumbSizeOffset.value,
-        )
-    }
-}
-
-@Composable
-private fun SwitchComponent(
-    modifier: Modifier,
-    checked: Boolean,
-    enabled: Boolean,
-    colors: SwitchColors,
-    interactionSource: InteractionSource,
-    thumbContent: (@Composable () -> Unit)?,
-    thumbPosition: Float,
-    thumbSizeOffset: Float,
-) {
     val borderColor = remember(colors, enabled, checked) {
         colors.borderColor(enabled = enabled, checked = checked)
     }
+    val trackShape = TrackShape
 
-    Box(
-        modifier =
-            modifier
-                .size(SwitchWidth, SwitchHeight)
-                .background(
-                    color = remember(enabled, checked) { colors.trackColor(enabled, checked) },
-                    shape = TrackShape,
-                ).border(
-                    width = TrackBorderWidth,
-                    color = borderColor,
-                    shape = TrackShape,
-                ),
+    BrutalContainer(
+        shape = trackShape,
+        elevation = BrutalElevationDefaults.Small.default,
     ) {
-        val checkedThumbSize = remember(thumbPosition) {
-            UncheckedThumbSize + ThumbSizeStateOffset * thumbPosition
-        }
-
-        val uncheckedThumbSize = remember(thumbPosition, thumbSizeOffset, thumbPosition) {
-            UncheckedThumbSize +
-                ThumbSizeStateOffset * if (thumbPosition == 0f) thumbSizeOffset else thumbPosition
-        }
-
-        val thumbSize = if (checked) checkedThumbSize else uncheckedThumbSize
-        val verticalPadding = (SwitchHeight - ThumbSize) / 1.5f
-
-        Box(
-            modifier =
-                Modifier
-                    .align(Alignment.CenterStart)
-                    .size(thumbSize)
-                    .offset {
-                        val trackWidth = SwitchWidth.toPx()
-                        val currentThumbSize = thumbSize.toPx()
-                        val maxThumbSize = ThumbSize.toPx()
-                        val padding = verticalPadding.toPx()
-
-                        val totalMovableDistance = trackWidth - maxThumbSize - (padding * 2)
-                        val sizeDifference = (maxThumbSize - currentThumbSize) / 2
-
-                        IntOffset(
-                            x = (padding + sizeDifference + (totalMovableDistance * thumbPosition))
-                                .roundToInt(),
-                            y = 0,
-                        )
-                    }.drawBehind {
-                        val borderWidth = ThumbBorderWidth.toPx()
-                        drawCircle(
-                            color = colors.thumbBorderColor(enabled, checked),
-                        )
-                        drawCircle(
-                            color = colors.thumbColor(enabled, checked),
-                            radius = size.minDimension / 2 - borderWidth,
-                        )
-                    }.indication(
-                        interactionSource = interactionSource,
-                        indication =
-                            ripple(
-                                bounded = true,
-                                radius = RippleRadius,
-                            ),
-                    ),
-            contentAlignment = Alignment.Center,
+        UnstyledSwitch(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            enabled = enabled,
+            interactionSource = interactionSource,
+            indication = null,
+            modifier = modifier,
         ) {
-            if (thumbContent != null) {
-                CompositionLocalProvider(
-                    LocalContentColor provides colors.iconColor(enabled, checked),
+            Track(
+                modifier =
+                    Modifier
+                        .size(SwitchWidth, SwitchHeight)
+                        .background(
+                            color = remember(enabled, checked) { colors.trackColor(enabled, checked) },
+                            shape = trackShape,
+                        ).border(
+                            width = TrackBorderWidth,
+                            color = borderColor,
+                            shape = trackShape,
+                        ).padding(horizontal = ThumbInset, vertical = (SwitchHeight - ThumbSize) / 2),
+            ) {
+                Thumb(
+                    modifier =
+                        Modifier
+                            .size(ThumbSize)
+                            .drawBehind {
+                                val borderWidth = ThumbBorderWidth.toPx()
+                                drawCircle(
+                                    color = colors.thumbBorderColor(enabled, checked),
+                                )
+                                drawCircle(
+                                    color = colors.thumbColor(enabled, checked),
+                                    radius = size.minDimension / 2 - borderWidth,
+                                )
+                            }.indication(
+                                interactionSource = interactionSource,
+                                indication =
+                                    ripple(
+                                        bounded = true,
+                                        radius = RippleRadius,
+                                    ),
+                            ),
+                    animationSpec =
+                        tween<Dp>(
+                            durationMillis = ThumbAnimationMillis,
+                            easing = FastOutSlowInEasing,
+                        ),
                 ) {
-                    thumbContent()
+                    if (thumbContent != null) {
+                        Box(
+                            modifier = Modifier.size(ThumbSize),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            CompositionLocalProvider(
+                                LocalContentColor provides colors.iconColor(enabled, checked),
+                            ) {
+                                thumbContent()
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -199,14 +132,14 @@ private fun SwitchComponent(
 
 public object SwitchDefaults {
     public val ThumbSize: Dp = 20.dp
-    public val UncheckedThumbSize: Dp = 20.dp
-    public val ThumbSizeStateOffset: Dp = ThumbSize - UncheckedThumbSize
     public val SwitchWidth: Dp = 50.dp
     public val SwitchHeight: Dp = 28.dp
     public val TrackBorderWidth: Dp = 2.dp
     public val ThumbBorderWidth: Dp = TrackBorderWidth
     public val TrackShape: Shape @Composable get() = AppTheme.shapes.medium
     public val RippleRadius: Dp = 20.dp
+    internal val ThumbInset: Dp = (SwitchHeight - ThumbSize) / 1.5f
+    internal const val ThumbAnimationMillis: Int = 100
 
     @Composable
     private fun thumbColor(): Color =
@@ -357,46 +290,6 @@ public class SwitchColors(
             !enabled && checked -> disabledCheckedIconColor
             else -> disabledUncheckedIconColor
         }
-}
-
-@Stable
-private class SwitchAnimationState(
-    initialChecked: Boolean,
-    initialPressed: Boolean,
-) {
-    var checked by mutableStateOf(initialChecked)
-    var pressed by mutableStateOf(initialPressed)
-
-    val thumbPosition = Animatable(if (checked) 1f else 0f)
-    val thumbSizeOffset = Animatable(0f)
-
-    val animationSpec =
-        tween<Float>(
-            durationMillis = 100,
-            easing = FastOutSlowInEasing,
-        )
-
-    fun animateTo(
-        targetChecked: Boolean,
-        targetPressed: Boolean,
-        scope: CoroutineScope,
-    ) {
-        checked = targetChecked
-        pressed = targetPressed
-
-        scope.launch {
-            thumbPosition.animateTo(
-                targetValue = if (targetChecked) 1f else 0f,
-                animationSpec = animationSpec,
-            )
-        }
-        scope.launch {
-            thumbSizeOffset.animateTo(
-                targetValue = if (targetPressed) 1f else 0f,
-                animationSpec = animationSpec,
-            )
-        }
-    }
 }
 
 @Composable
