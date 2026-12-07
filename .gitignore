@@ -46,7 +46,6 @@ app/build
 release/
 !apps/android/src/release/
 *.apk
-.app
 *.key
 .dev.vars
 

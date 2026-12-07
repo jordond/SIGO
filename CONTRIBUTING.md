@@ -63,8 +63,7 @@ apps/ios/iosApp/GoogleService-Info.plist
 ### 4. Install tooling
 
 ```bash
-kit ktlint install    # install the Kotlin linter
-kit hooks             # install the pre-commit hook (ktlint)
+kit hooks             # install the pre-commit hook (Spotless)
 ```
 
 ### 5. Build and run
@@ -96,8 +95,8 @@ see [`docs/scripts.md`](docs/scripts.md) for detailed reference.
 
 ## Code Style
 
-Kotlin code is formatted with [ktlint](https://github.com/ktlint/ktlint) using the
-`ktlint_official` code style. Key rules (configured in `.editorconfig`):
+Kotlin code is formatted with [ktlint](https://github.com/ktlint/ktlint), run through
+[Spotless](https://github.com/diffplug/spotless), using the `ktlint_official` code style. Key rules (configured in `.editorconfig`):
 
 - 4-space indentation
 - 110-character line limit
@@ -135,7 +134,7 @@ This runs the linter/formatter before committing so CI stays green.
 
 Pull requests and pushes to `main` trigger the CI workflow (`.github/workflows/ci.yml`):
 
-1. **Lint** — ktlint on all Kotlin files
+1. **Lint** — Spotless (ktlint) on all Kotlin files
 2. **Test** — the JVM tests
 3. **Build** — compile the Android debug variant
 4. **Build Docker** — build the API server Docker image

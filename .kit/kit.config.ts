@@ -1,7 +1,5 @@
 import { defineConfig } from '@jordond/kit'
 
-const ktlint = '.kit/node_modules/.bin/kit ktlint run'
-
 export default defineConfig({
   name: 'sigo',
   gradle: { root: '.' },
@@ -24,8 +22,6 @@ export default defineConfig({
         'buildLogic',
         'gradle',
       ],
-      lint: false,
-      format: false,
       test: 'jvmTest',
       build: 'compileDebugKotlin',
     },
@@ -49,10 +45,6 @@ export default defineConfig({
       ],
     },
     website: { kind: 'astro', dir: 'website', envs: ['staging'] },
-  },
-  workspace: {
-    lint: ktlint,
-    format: `${ktlint} -F`,
   },
   env: {
     outputs: {

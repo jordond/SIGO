@@ -29,20 +29,8 @@ Verbs take target names: `kit build worker`, `kit test app`. With none, every ta
 | Command              | Does                                                                              |
 |----------------------|-----------------------------------------------------------------------------------|
 | `kit init`           | Fresh clone: creates `.env` from `.env.example`, installs dependencies, runs `kit env sync` |
-| `kit ktlint install` | Installs the [ktlint](https://github.com/ktlint/ktlint) binary to `.app/ktlint`   |
 | `kit hooks`          | Copies the hooks in `.kit/hooks/` into `.git/hooks/` (`--output` prints them)     |
 | `kit doctor`         | Checks tools, versions and `.env`                                                 |
-
-`kit ktlint install` options:
-
-| Option                   | Description                                                   |
-|--------------------------|---------------------------------------------------------------|
-| `-u`, `--update`         | Reinstall even when ktlint is already there                   |
-| `--ktlint-version <ver>` | Install a specific version (default: `latest`; `2.0.0` in CI) |
-| `--ci`                   | CI mode: pinned version, never auto-update                    |
-| `--idea`                 | Apply ktlint styles to Android Studio                         |
-
-CI environments are detected via `$CI`. The installed version is tracked in `.app/ktlint.version`.
 
 ### Env
 
@@ -64,17 +52,22 @@ the rendered files.
 
 | Command                     | Does                                                                   |
 |-----------------------------|------------------------------------------------------------------------|
-| `kit lint`                  | ktlint on all `*.kt` and `*.kts` files, excluding `build/` and `generated/` |
-| `kit lint --staged`         | ktlint on the staged Kotlin files only                                 |
-| `kit lint --staged --fix`   | Auto-fix the staged files                                              |
+| `kit lint`                  | `./gradlew spotlessCheck`: ktlint on every module's Kotlin and build scripts |
+| `kit lint --staged`         | The same check, only when a staged file belongs to the app             |
+| `kit lint --fix`            | Auto-fix (`spotlessApply`)                                             |
 | `kit format`                | Auto-fix everything                                                    |
 | `kit check`                 | Lint and typecheck every target                                        |
+
+Kotlin is formatted by [Spotless](https://github.com/diffplug/spotless) running
+[ktlint](https://github.com/ktlint/ktlint); both versions are pinned in `gradle/libs.versions.toml`
+and Gradle downloads them, so there is nothing to install. The config is in the root
+`build.gradle.kts`; the rules are in `.editorconfig`.
 
 The same commands also lint and format the TypeScript under `.kit/`.
 
 ### `kit commit`
 
-Stages all changes, fixes the staged files, re-stages, and commits. Arguments go to `git commit`.
+Stages all changes, runs the formatter, re-stages, and commits. Arguments go to `git commit`.
 
 ```
 kit commit                    # opens editor for commit message
@@ -161,8 +154,8 @@ and store them. See [API Release Guide](api/release.md) for the worker.
 
 ### `pre-commit`
 
-Runs automatically on `git commit` (after `kit hooks`): `kit lint --staged`, which lints the staged
-Kotlin files with ktlint.
+Runs automatically on `git commit` (after `kit hooks`): `kit lint --staged`, which runs the
+Spotless check when Kotlin files are staged.
 
 **Source:** `.kit/hooks/pre-commit`
 
@@ -177,9 +170,6 @@ kit init
 # 2. Fill in FORECAST_API_KEY in .env, then render it
 kit env sync
 
-# 3. Install ktlint
-kit ktlint install
-
-# 4. Install git hooks
+# 3. Install git hooks
 kit hooks
 ```

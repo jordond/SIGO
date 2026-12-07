@@ -84,7 +84,6 @@ bun add -g @jordond/kit
 kit init
 
 # Optional, for development
-kit ktlint install
 kit hooks
 ```
 
