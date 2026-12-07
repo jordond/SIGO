@@ -25,7 +25,6 @@ android {
         applicationId = libs.versions.app.name
             .get()
 
-        // Play assigns the version code: `kit release android` passes it as -Pkit.versionCode.
         versionCode = providers
             .gradleProperty("kit.versionCode")
             .map { it.toInt() }
