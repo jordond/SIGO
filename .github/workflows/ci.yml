@@ -25,21 +25,19 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
-
-      - name: Setup Java
-        uses: actions/setup-java@v6
         with:
-          java-version: 25
-          distribution: temurin
+          fetch-depth: 0
 
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v6
+      - name: Setup kit
+        uses: jordond/kit/.github/actions/setup@e7d8d4fe91e7df63d1ec40d02f47448eae6e8bc2 # v0.26.0
+        with:
+          java: 25
 
       - name: Init ktlint
-        run: ./sigo init ktlint --ci --version 2.0.0
+        run: kit ktlint install --ci --ktlint-version 2.0.0
 
       - name: Lint
-        run: ./sigo lint --all
+        run: kit lint --affected
 
   test:
     name: Test
@@ -48,21 +46,19 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
-
-      - name: Setup Java
-        uses: actions/setup-java@v6
         with:
-          java-version: 25
-          distribution: temurin
+          fetch-depth: 0
 
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v6
+      - name: Setup kit
+        uses: jordond/kit/.github/actions/setup@e7d8d4fe91e7df63d1ec40d02f47448eae6e8bc2 # v0.26.0
+        with:
+          java: 25
 
       - name: Copy sample app-env
         run: cp ./.github/ci-app-env.properties ./app-env.properties
 
       - name: Test
-        run: ./gradlew jvmTest
+        run: kit test app --affected
 
   build:
     name: Build
@@ -72,15 +68,13 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
-
-      - name: Setup Java
-        uses: actions/setup-java@v6
         with:
-          java-version: 25
-          distribution: temurin
+          fetch-depth: 0
 
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v6
+      - name: Setup kit
+        uses: jordond/kit/.github/actions/setup@e7d8d4fe91e7df63d1ec40d02f47448eae6e8bc2 # v0.26.0
+        with:
+          java: 25
 
       - name: Copy sample app-env
         run: cp ./.github/ci-app-env.properties ./app-env.properties
@@ -89,7 +83,7 @@ jobs:
         run: cp ./.github/ci-google-services.json ./apps/android/google-services.json
 
       - name: Build
-        run: ./sigo gradle compileDebugKotlin
+        run: kit build app --affected
 
   build-docker:
     name: Build Docker (API Server)
@@ -99,12 +93,17 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Setup kit
+        uses: jordond/kit/.github/actions/setup@e7d8d4fe91e7df63d1ec40d02f47448eae6e8bc2 # v0.26.0
 
       - name: Copy sample app-env
         run: cp ./.github/ci-app-env.properties ./app-env.properties
 
       - name: Build Docker image
-        run: docker build -f apps/api/server/Dockerfile -t sigo-api .
+        run: kit build server --affected
 
   build-worker:
     name: Build Cloudflare Worker
@@ -114,15 +113,18 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
-
-      - name: Setup Java
-        uses: actions/setup-java@v6
         with:
-          java-version: 25
-          distribution: temurin
+          fetch-depth: 0
 
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v6
+      - name: Setup kit
+        uses: jordond/kit/.github/actions/setup@e7d8d4fe91e7df63d1ec40d02f47448eae6e8bc2 # v0.26.0
+        with:
+          java: 25
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          package_json_file: ./apps/api/worker/package.json
 
       - name: Setup Node.js
         uses: actions/setup-node@v7
@@ -132,13 +134,5 @@ jobs:
       - name: Copy sample app-env
         run: cp ./.github/ci-app-env.properties ./app-env.properties
 
-      - name: Compile Kotlin to JS
-        run: ./sigo gradle :apps:api:worker:compileProductionExecutableKotlinJs
-
-      - name: Install worker dependencies
-        working-directory: apps/api/worker
-        run: npm install
-
-      - name: Validate worker bundle
-        working-directory: apps/api/worker
-        run: npx wrangler deploy --dry-run --outdir dist
+      - name: Compile Kotlin to JS and validate worker bundle
+        run: kit build worker --affected

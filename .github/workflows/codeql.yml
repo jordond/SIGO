@@ -37,16 +37,11 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
-      - name: Setup Java
+      - name: Setup kit
         if: matrix.language == 'java-kotlin'
-        uses: actions/setup-java@v6
+        uses: jordond/kit/.github/actions/setup@e7d8d4fe91e7df63d1ec40d02f47448eae6e8bc2 # v0.26.0
         with:
-          java-version: 25
-          distribution: temurin
-
-      - name: Setup Gradle
-        if: matrix.language == 'java-kotlin'
-        uses: gradle/actions/setup-gradle@v6
+          java: 25
 
       - name: Initialize CodeQL
         uses: github/codeql-action/init@v4
@@ -64,7 +59,7 @@ jobs:
 
       - name: Build
         if: matrix.build-mode == 'manual'
-        run: ./sigo gradle compileDebugKotlin
+        run: kit gradle compileDebugKotlin
 
       - name: Perform CodeQL Analysis
         uses: github/codeql-action/analyze@v4

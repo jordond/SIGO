@@ -25,24 +25,22 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
+      - name: Install pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          package_json_file: ./apps/api/worker/package.json
+
       - uses: actions/setup-node@v7
         with:
           node-version: 24
 
-      - name: setup-java
-        uses: actions/setup-java@v6
+      - name: Setup kit
+        uses: jordond/kit/.github/actions/setup@e7d8d4fe91e7df63d1ec40d02f47448eae6e8bc2 # v0.26.0
         with:
-          java-version: 17
-          distribution: temurin
-
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v6
-
-      - name: Initialize
-        run: ./sigo api:worker init
+          java: 17
 
       - name: Deploy to Cloudflare
-        run: ./sigo api:worker deploy --env staging
+        run: kit deploy worker --env staging
         env:
           APP_BACKEND_URL: staging.${{ vars.APP_BACKEND_URL }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
