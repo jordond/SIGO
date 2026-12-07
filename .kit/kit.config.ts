@@ -45,7 +45,7 @@ export default defineConfig({
       deploy: { before: ['build worker'] },
       build: [
         '../../../gradlew -p ../../.. :apps:api:worker:compileProductionExecutableKotlinJs',
-        'pnpm exec wrangler deploy --dry-run --outdir dist',
+        'npx wrangler deploy --dry-run --outdir dist',
       ],
     },
     website: { kind: 'astro', dir: 'website', envs: ['staging'] },

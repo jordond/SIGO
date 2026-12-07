@@ -53,3 +53,5 @@ release/
 # Firebase config (contributors must create their own Firebase project)
 google-services.json
 GoogleService-Info.plist
+# Worker bundle validation output (kit build worker)
+apps/api/worker/dist/
