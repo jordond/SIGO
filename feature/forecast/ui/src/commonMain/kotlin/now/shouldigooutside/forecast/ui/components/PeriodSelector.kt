@@ -1,6 +1,5 @@
 package now.shouldigooutside.forecast.ui.components
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -48,43 +47,42 @@ internal fun PeriodSelector(
     modifier: Modifier = Modifier,
     instant: Instant = remember(period) { Clock.System.now() },
 ) {
-    Box(
+    DropdownMenu(
+        expanded = show,
+        onDismissRequest = { update(false) },
         modifier = modifier,
-    ) {
-        Button(
-            onClick = { update(!show) },
-            shape = AppTheme.shapes.extraSmall,
-            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
-            variant = ButtonVariant.PrimaryElevated,
-        ) {
-            Text(
-                text = period.rememberText(instant),
-                style = AppTheme.typography.h2,
-            )
-        }
-        DropdownMenu(
-            expanded = show,
-            onDismissRequest = { update(false) },
-        ) {
-            val entries = remember(period) {
-                ForecastPeriod.entries - period
-            }
-            entries.forEachIndexed { index, entry ->
-                DropdownMenuItem(
-                    text = {
-                        Text(
-                            text = entry.rememberText(instant),
-                            style = AppTheme.typography.h3,
-                        )
-                    },
-                    onClick = {
-                        update(false)
-                        changePeriod(entry)
-                    },
+        anchor = {
+            Button(
+                onClick = { update(!show) },
+                shape = AppTheme.shapes.extraSmall,
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                variant = ButtonVariant.PrimaryElevated,
+            ) {
+                Text(
+                    text = period.rememberText(instant),
+                    style = AppTheme.typography.h2,
                 )
-                if (index != entries.lastIndex) {
-                    HorizontalDivider()
-                }
+            }
+        },
+    ) {
+        val entries = remember(period) {
+            ForecastPeriod.entries - period
+        }
+        entries.forEachIndexed { index, entry ->
+            DropdownMenuItem(
+                text = {
+                    Text(
+                        text = entry.rememberText(instant),
+                        style = AppTheme.typography.h3,
+                    )
+                },
+                onClick = {
+                    update(false)
+                    changePeriod(entry)
+                },
+            )
+            if (index != entries.lastIndex) {
+                HorizontalDivider()
             }
         }
     }
