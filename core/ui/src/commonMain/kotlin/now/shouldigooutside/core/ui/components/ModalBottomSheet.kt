@@ -26,6 +26,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -50,6 +51,17 @@ import now.shouldigooutside.core.ui.components.bottomsheet.rememberModalBottomSh
 import now.shouldigooutside.core.ui.contentColorFor
 import now.shouldigooutside.core.ui.preview.AppPreview
 
+/**
+ * A modal bottom sheet, shown while [isVisible] is true.
+ *
+ * @param onDismissRequest Called once each time the sheet has finished closing after it was
+ *   opening or open, however that happened: a scrim tap, a drag, Back, the drag handle, and also a
+ *   programmatic [SheetState.hide]. It is not only for user dismissals, and the bottom sheet
+ *   navigator relies on that to pop its entry. A caller that hides the sheet itself and also
+ *   clears [isVisible] gets the callback as well.
+ * @param sheetGesturesEnabled Whether dragging the sheet, or the drag handle's accessibility
+ *   actions, can dismiss it. The handle still closes it on a tap.
+ */
 @Composable
 public fun ModalBottomSheet(
     modifier: Modifier = Modifier,
@@ -76,33 +88,36 @@ public fun ModalBottomSheet(
     LaunchedEffect(sheetState) { sheetState.present() }
     LaunchedEffect(sheetState) { sheetState.reportDismissals { currentOnDismissRequest() } }
 
-    UnstyledDrawer(
-        state = sheetState.drawerState,
-        gesturesEnabled = sheetGesturesEnabled,
-        overlay = {
-            Overlay(
-                modifier = Modifier.fillMaxSize().background(scrimColor),
-                enter = fadeIn(SheetAnimationSpec),
-                exit = fadeOut(SheetAnimationSpec),
-            )
-        },
-    ) {
-        // While hidden the drawer composes its content in place, wherever the sheet is called
-        // from: with unbounded constraints inside a scrolling parent, and a second time once the
-        // modal opens. The drawer only does that while it is not presented, so composing the
-        // sheet only while it is leaves the modal as the one place it is composed, and the window
-        // whose insets it has to respect.
-        if (sheetState.isPresented || LocalInspectionMode.current) {
-            SheetViewport(
-                sheetState = sheetState,
-                modifier = modifier,
-                sheetGesturesEnabled = sheetGesturesEnabled,
-                dragHandle = dragHandle,
-                containerColor = containerColor,
-                contentColor = contentColor,
-                border = border,
-                content = content,
-            )
+    // Keyed on the drawer state: a sheet that has to start over gets a drawer state of its own.
+    key(sheetState.drawerState) {
+        UnstyledDrawer(
+            state = sheetState.drawerState,
+            gesturesEnabled = sheetGesturesEnabled,
+            overlay = {
+                Overlay(
+                    modifier = Modifier.fillMaxSize().background(scrimColor),
+                    enter = fadeIn(SheetAnimationSpec),
+                    exit = fadeOut(SheetAnimationSpec),
+                )
+            },
+        ) {
+            // While hidden the drawer composes its content in place, wherever the sheet is called
+            // from: with unbounded constraints inside a scrolling parent, and a second time once the
+            // modal opens. The drawer only does that while it is not presented, so composing the
+            // sheet only while it is leaves the modal as the one place it is composed, and the window
+            // whose insets it has to respect.
+            if (sheetState.isPresented || LocalInspectionMode.current) {
+                SheetViewport(
+                    sheetState = sheetState,
+                    modifier = modifier,
+                    sheetGesturesEnabled = sheetGesturesEnabled,
+                    dragHandle = dragHandle,
+                    containerColor = containerColor,
+                    contentColor = contentColor,
+                    border = border,
+                    content = content,
+                )
+            }
         }
     }
 }

@@ -220,12 +220,12 @@ public class BottomSheetNavigator(
                 animateToDismiss = {
                     // The sheet only animates out while it is composed and showing, otherwise
                     // there is nothing to wait for.
-                    if (sheetState.isVisible && sheetState.isAttached) {
+                    if (sheetState.isVisible) {
                         scope
                             .launch { sheetState.hide() }
                             .invokeOnCompletion {
                                 // A vetoed hide leaves the sheet where it is, and so the entry too.
-                                if (!sheetState.isVisible || !sheetState.isAttached) {
+                                if (!sheetState.isVisible) {
                                     dismiss()
                                 }
                             }

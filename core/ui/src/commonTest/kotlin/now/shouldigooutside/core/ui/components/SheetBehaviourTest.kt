@@ -8,7 +8,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
@@ -56,21 +55,31 @@ class SheetBehaviourTest {
             get() = navController.currentBackStackEntry?.destination?.route
     }
 
-    /** Stands in for process death: saves the registry and recomposes from scratch with it. */
+    /**
+     * Stands in for process death or an activity recreation: [kill] saves the registry and removes
+     * the content, [revive] composes it again from a registry restored from that save. The content
+     * is removed rather than keyed, a key would change the composite hash its values are saved under.
+     */
     private class ProcessDeath {
         private var registry by mutableStateOf(SaveableStateRegistry(null) { true })
-        private var epoch by mutableStateOf(0)
+        private var alive by mutableStateOf(true)
+        private var saved: Map<String, List<Any?>>? = null
 
         @Composable
         fun Provide(content: @Composable () -> Unit) {
-            key(epoch) {
+            if (alive) {
                 CompositionLocalProvider(LocalSaveableStateRegistry provides registry, content = content)
             }
         }
 
-        fun restore() {
-            registry = SaveableStateRegistry(registry.performSave()) { true }
-            epoch++
+        fun kill() {
+            saved = registry.performSave()
+            alive = false
+        }
+
+        fun revive() {
+            registry = SaveableStateRegistry(saved) { true }
+            alive = true
         }
     }
 
@@ -108,8 +117,7 @@ class SheetBehaviourTest {
     private fun ComposeUiTest.openMidAnimation(harness: Harness) {
         mainClock.autoAdvance = false
         runOnUiThread { harness.navController.navigate("first") }
-        repeat(3) { mainClock.advanceTimeByFrame() }
-        mainClock.advanceTimeBy(48)
+        advanceUntilPanelMoves(harness.navigator.sheetState)
     }
 
     private fun ComposeUiTest.finish() {
@@ -265,8 +273,7 @@ class SheetBehaviourTest {
             settle()
             mainClock.autoAdvance = false
             visible = true
-            repeat(3) { mainClock.advanceTimeByFrame() }
-            mainClock.advanceTimeBy(48)
+            advanceUntilPanelMoves(state)
 
             assertEquals(SheetValue.Hidden, state.currentValue, "the sheet must animate in again")
             assertEquals(SheetValue.Expanded, state.targetValue)
@@ -303,7 +310,7 @@ class SheetBehaviourTest {
         }
 
     @Test
-    fun restoredSheetAnimatesInAndCanBeDismissed() =
+    fun restoredOpenSheetStaysOpenWithoutAnimatingAndCanBeDismissed() =
         runComposeUiTest {
             val death = ProcessDeath()
             var dismissCount = 0
@@ -329,11 +336,19 @@ class SheetBehaviourTest {
             onNodeWithText("sheet body").assertExists()
 
             mainClock.autoAdvance = false
-            runOnUiThread { death.restore() }
-            repeat(3) { mainClock.advanceTimeByFrame() }
-            mainClock.advanceTimeBy(48)
-            assertEquals(SheetValue.Hidden, state.currentValue, "a restored sheet starts hidden")
-            assertEquals(SheetValue.Expanded, state.targetValue)
+            runOnUiThread { death.kill() }
+            mainClock.advanceTimeByFrame()
+            runOnUiThread { death.revive() }
+            // The sheet is open from the first frame of the restored composition, and stays so.
+            repeat(8) {
+                mainClock.advanceTimeByFrame()
+                assertEquals(
+                    SheetValue.Expanded,
+                    state.currentValue,
+                    "a restored open sheet does not slide in again",
+                )
+                assertEquals(SheetValue.Expanded, state.targetValue)
+            }
             mainClock.autoAdvance = true
             settle()
             onNodeWithText("sheet body").assertExists()
