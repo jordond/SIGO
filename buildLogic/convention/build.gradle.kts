@@ -4,7 +4,7 @@ plugins {
 
 kotlin {
     jvmToolchain(
-        libs.versions.jvmTarget
+        libs.versions.app.jvm.target
             .get()
             .toInt(),
     )

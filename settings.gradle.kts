@@ -3,7 +3,19 @@ enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
 rootProject.name = "sigo"
 
 pluginManagement {
+    // kit's Gradle plugins ship inside the npm package: run `kit init` (or `bun install` in .kit) first.
+    val kit = settingsDir
+        .resolve(".kit/node_modules/@jordond/kit")
+        .takeIf { it.resolve("package.json").isFile }
+        ?: error("kit not installed: run `bun install` in .kit")
+    val kitVersion =
+        (groovy.json.JsonSlurper().parse(kit.resolve("package.json")) as Map<*, *>)["version"] as String
+
     repositories {
+        exclusiveContent {
+            forRepository { maven(kit.resolve("gradle/maven")) }
+            filter { includeGroupAndSubgroups("dev.jordond.kit") }
+        }
         google {
             @Suppress("UnstableApiUsage")
             mavenContent {
@@ -14,6 +26,10 @@ pluginManagement {
         }
         mavenCentral()
         gradlePluginPortal()
+    }
+
+    resolutionStrategy.eachPlugin {
+        if (requested.id.id.startsWith("dev.jordond.kit")) useVersion(kitVersion)
     }
 
     includeBuild("buildLogic")

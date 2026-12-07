@@ -52,8 +52,17 @@ export default defineConfig({
     },
     workerSecrets: { worker: ['FORECAST_API_KEY'] },
   },
-  app: {
-    ios: { bundleId: 'now.shouldigooutside', project: 'apps/ios/iosApp.xcodeproj', scheme: 'iosApp' },
+  release: {
+    ios: {
+      bundleIds: ['now.shouldigooutside', 'now.shouldigooutside.SIGOWidget'],
+      project: 'apps/ios/iosApp.xcodeproj',
+      scheme: 'iosApp',
+      output: 'release/SIGO.ipa',
+      teamId: '7YZ4RG7YHP',
+    },
     android: { packageName: 'now.shouldigooutside', module: ':apps:android' },
+    services: {
+      api: { versionKey: 'api', build: 'kit build worker', deploy: 'kit deploy worker' },
+    },
   },
 })

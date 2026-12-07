@@ -10,7 +10,7 @@ internal val Project.libs: VersionCatalog
 
 internal val Project.jvmTargetVersion: Int
     get() = libs
-        .findVersion("jvmTarget")
+        .findVersion("app-jvm-target")
         .get()
         .toString()
         .toInt()

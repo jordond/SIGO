@@ -1,83 +1,41 @@
-import java.util.Properties
-import kotlin.io.encoding.Base64
-
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.compose.compiler)
     alias(libs.plugins.google.services)
     alias(libs.plugins.crashlytics)
     alias(libs.plugins.androidx.baselineprofile)
+    id("dev.jordond.kit.release")
 }
 
 android {
     namespace = libs.versions.app.name
         .get()
-    compileSdk = libs.versions.sdk.compile
+    compileSdk = libs.versions.app.android.sdk.compile
         .get()
         .toInt()
 
     defaultConfig {
-        minSdk = libs.versions.sdk.min
+        minSdk = libs.versions.app.android.sdk.min
             .get()
             .toInt()
-        targetSdk = libs.versions.sdk.target
+        targetSdk = libs.versions.app.android.sdk.target
             .get()
             .toInt()
 
         applicationId = libs.versions.app.name
             .get()
 
-        versionCode = libs.versions.app.android.code
-            .get()
-            .toInt()
+        // Play assigns the version code: `kit release android` passes it as -Pkit.versionCode.
+        versionCode = providers
+            .gradleProperty("kit.versionCode")
+            .map { it.toInt() }
+            .getOrElse(1)
         versionName = libs.versions.app.android.version
             .get()
     }
 
-    val envProps = Properties().apply {
-        val envFile = project.rootDir.resolve("app-env.properties")
-        if (envFile.exists()) load(envFile.inputStream())
-    }
-
-    fun prop(key: String): String? = envProps[key]?.toString() ?: System.getenv(key)
-
-    val keystorePassword = prop("APP_KEYSTORE_PASSWORD")
-    val keystoreKeyAlias = prop("APP_KEYSTORE_KEY_ALIAS")
-    val keystoreBase64 = prop("APP_KEYSTORE_BASE64")
-
-    //noinspection WrongGradleMethod
-    val hasSigningConfig =
-        listOf(keystorePassword, keystoreKeyAlias, keystoreBase64).all { !it.isNullOrBlank() }
-
-    val releaseKeyFile = if (hasSigningConfig) {
-        val decoded = Base64.decode(keystoreBase64!!)
-        rootProject.layout.projectDirectory.file(".gradle/signing/release.jks").asFile.apply {
-            parentFile.mkdirs()
-            writeBytes(decoded)
-        }
-    } else {
-        null
-    }
-
-    signingConfigs {
-        if (hasSigningConfig && releaseKeyFile != null) {
-            create("release") {
-                storeFile = releaseKeyFile
-                storePassword = keystorePassword
-                keyAlias = keystoreKeyAlias
-                keyPassword = keystorePassword
-            }
-        }
-    }
-
     buildTypes {
         getByName("release") {
-            signingConfig = if (hasSigningConfig) {
-                signingConfigs.getByName("release")
-            } else {
-                signingConfigs.getByName("debug")
-            }
-
             isMinifyEnabled = true
             isShrinkResources = true
 

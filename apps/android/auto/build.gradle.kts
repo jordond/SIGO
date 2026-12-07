@@ -4,12 +4,12 @@ plugins {
 
 android {
     namespace = "now.shouldigooutside.auto"
-    compileSdk = libs.versions.sdk.compile
+    compileSdk = libs.versions.app.android.sdk.compile
         .get()
         .toInt()
 
     defaultConfig {
-        minSdk = libs.versions.sdk.min
+        minSdk = libs.versions.app.android.sdk.min
             .get()
             .toInt()
         consumerProguardFiles("consumer-rules.pro")

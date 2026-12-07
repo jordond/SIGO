@@ -84,13 +84,13 @@ internal fun KotlinMultiplatformExtension.configurePlatforms(
             ?.apply {
                 namespace = project.buildNamespace(name)
                 compileSdk = project.libs
-                    .findVersion("sdk-compile")
+                    .findVersion("app-android-sdk-compile")
                     .get()
                     .toString()
                     .toInt()
 
                 minSdk = project.libs
-                    .findVersion("sdk-min")
+                    .findVersion("app-android-sdk-min")
                     .get()
                     .toString()
                     .toInt()
