@@ -3,7 +3,7 @@
 Located in the [`./apps/api/worker`](../../apps/api/worker) directory.
 
 The worker is the `worker` target in `.kit/kit.config.ts`. `kit init` installs its node
-dependencies (pnpm); the kit commands below also install them when they are missing.
+dependencies (Bun); the kit commands below also install them when they are missing.
 
 ### Deploying
 

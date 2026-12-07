@@ -121,11 +121,6 @@ jobs:
         with:
           java: 25
 
-      - name: Install pnpm
-        uses: pnpm/action-setup@v6
-        with:
-          package_json_file: ./apps/api/worker/package.json
-
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:

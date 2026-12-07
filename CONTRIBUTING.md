@@ -11,7 +11,7 @@ Android, iOS, Desktop (JVM), and CLI, with two API backends (JVM server and Clou
 | **Gradle**  | 9.4     | Bundled via wrapper (`./gradlew`)          |
 | **Xcode**   | Latest  | iOS only; requires Apple Developer account |
 | **Node.js** | 22+     | Cloudflare Worker only                     |
-| **pnpm**    | 10+     | Website only                               |
+| **Bun**     | 1.3+    | kit, website and worker dependencies       |
 
 ## Getting Started
 
@@ -86,7 +86,7 @@ apps/           Runnable targets (android, ios, desktop, cli, api/server, api/wo
 core/           Shared libraries (model, domain, platform, foundation, config, ui, api/*)
 feature/        Feature modules (forecast, location, settings, onboarding, webview)
 buildLogic/     Gradle convention plugins
-website/        Astro landing page (separate pnpm project)
+website/        Astro landing page (separate Bun project)
 .kit/           kit config (kit.config.ts), repo commands and git hooks
 docs/           Architecture and build documentation
 ```

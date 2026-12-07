@@ -18,17 +18,10 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
-      - name: Install pnpm
-        uses: pnpm/action-setup@v6
-        with:
-          package_json_file: ./website/package.json
-
       - name: Setup Node
         uses: actions/setup-node@v7
         with:
           node-version: 24
-          cache: "pnpm"
-          cache-dependency-path: ./website/pnpm-lock.yaml
 
       - name: Setup kit
         uses: jordond/kit/.github/actions/setup@e7d8d4fe91e7df63d1ec40d02f47448eae6e8bc2 # v0.26.0

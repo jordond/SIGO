@@ -49,9 +49,9 @@ kit preview website  # Build + run locally via Wrangler dev
 
 # Or directly from the website directory:
 cd website
-pnpm install
-pnpm run dev         # Astro dev server
-pnpm run preview     # Build + run locally via Wrangler dev
+bun install
+bun run dev          # Astro dev server
+bun run preview      # Build + run locally via Wrangler dev
 ```
 
 ## Environments

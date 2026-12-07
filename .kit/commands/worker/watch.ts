@@ -13,7 +13,7 @@ export default defineCommand({
     const { join } = await import('node:path')
     const task = ':apps:api:worker:compileProductionExecutableKotlinJs'
     if (ctx.flags.dryRun) {
-      ctx.log.info(`./gradlew ${task} --quiet --continuous & pnpm exec wrangler dev`)
+      ctx.log.info(`./gradlew ${task} --quiet --continuous & bunx wrangler dev`)
       return
     }
 
@@ -40,7 +40,7 @@ export default defineCommand({
         await Bun.sleep(1000)
       }
       ctx.log.success('Initial build complete; starting wrangler dev (Ctrl-C stops both)')
-      process.exitCode = await runInteractive(['pnpm', 'exec', 'wrangler', 'dev'], {
+      process.exitCode = await runInteractive(['bunx', 'wrangler', 'dev'], {
         cwd: join(root, 'apps/api/worker'),
       })
     } finally {

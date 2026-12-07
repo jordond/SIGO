@@ -24,9 +24,9 @@ Visit [shouldigooutside.now](https://shouldigooutside.now)
 
 All commands are run from the `website/` directory:
 
-| Command        | Action                                     |
-| :------------- | :----------------------------------------- |
-| `pnpm install` | Install dependencies                       |
-| `pnpm dev`     | Start local dev server at `localhost:4321` |
-| `pnpm build`   | Build production site to `./dist/`         |
-| `pnpm preview` | Preview the build locally before deploying |
+| Command           | Action                                     |
+| :---------------- | :----------------------------------------- |
+| `bun install`     | Install dependencies                       |
+| `bun run dev`     | Start local dev server at `localhost:4321` |
+| `bun run build`   | Build production site to `./dist/`         |
+| `bun run preview` | Preview the build locally before deploying |
