@@ -197,11 +197,15 @@ private fun rememberIcon(
 ): ImageVector =
     remember(result, isLoading) {
         when {
-            isLoading -> AppIcons.Lucide.Search
-            else -> when (result) {
-                is LocationResult.Failed -> AppIcons.Lucide.MapPinXInside
-                is LocationResult.Success -> AppIcons.Lucide.MapPinCheckInside
-                null -> AppIcons.Lucide.MapPin
+            isLoading -> {
+                AppIcons.Lucide.Search
+            }
+            else -> {
+                when (result) {
+                    is LocationResult.Failed -> AppIcons.Lucide.MapPinXInside
+                    is LocationResult.Success -> AppIcons.Lucide.MapPinCheckInside
+                    null -> AppIcons.Lucide.MapPin
+                }
             }
         }
     }
@@ -213,11 +217,15 @@ private fun rememberText(
 ): String {
     val res = remember(result, isLoading) {
         when {
-            isLoading -> Res.string.location_status_tracking
-            else -> when (result) {
-                is LocationResult.Failed -> Res.string.location_status_error
-                is LocationResult.Success -> Res.string.location_status_update
-                null -> Res.string.location_status_idle
+            isLoading -> {
+                Res.string.location_status_tracking
+            }
+            else -> {
+                when (result) {
+                    is LocationResult.Failed -> Res.string.location_status_error
+                    is LocationResult.Success -> Res.string.location_status_update
+                    null -> Res.string.location_status_idle
+                }
             }
         }
     }.get()
@@ -231,11 +239,15 @@ private fun brutalColors(
     isLoading: Boolean,
 ): BrutalColors =
     when {
-        isLoading -> AppTheme.colors.brutal.blue
-        else -> when (result) {
-            is LocationResult.Failed -> AppTheme.colors.brutal.red
-            is LocationResult.Success -> AppTheme.colors.brutal.green
-            null -> AppTheme.colors.brutal.pink
+        isLoading -> {
+            AppTheme.colors.brutal.blue
+        }
+        else -> {
+            when (result) {
+                is LocationResult.Failed -> AppTheme.colors.brutal.red
+                is LocationResult.Success -> AppTheme.colors.brutal.green
+                null -> AppTheme.colors.brutal.pink
+            }
         }
     }
 

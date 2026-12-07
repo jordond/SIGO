@@ -36,7 +36,7 @@ jobs:
         uses: gradle/actions/setup-gradle@v6
 
       - name: Init ktlint
-        run: ./sigo init ktlint --ci --version 1.8.0
+        run: ./sigo init ktlint --ci --version 2.0.0
 
       - name: Lint
         run: ./sigo lint --all

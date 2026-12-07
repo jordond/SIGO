@@ -94,7 +94,7 @@ see [`docs/scripts.md`](docs/scripts.md) for detailed reference.
 
 ## Code Style
 
-Kotlin code is formatted with [ktlint](https://github.com/pinterest/ktlint) using the
+Kotlin code is formatted with [ktlint](https://github.com/ktlint/ktlint) using the
 `ktlint_official` code style. Key rules (configured in `.editorconfig`):
 
 - 4-space indentation

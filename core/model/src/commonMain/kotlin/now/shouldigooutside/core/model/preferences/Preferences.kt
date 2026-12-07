@@ -35,48 +35,62 @@ public data class Preferences(
 
         public fun defaultFor(activity: Activity): Preferences =
             when (activity) {
-                is Activity.General -> default
-                is Activity.Walking -> default.copy(
-                    minTemperature = -10.0,
-                    maxTemperature = 30.0,
-                    windSpeed = 35.0,
-                    rain = true,
-                    snow = true,
-                    maxAqi = AirQuality(5),
-                )
-                is Activity.Running -> default.copy(
-                    minTemperature = 10.0,
-                    maxTemperature = 30.0,
-                    windSpeed = 25.0,
-                    rain = false,
-                    snow = false,
-                    maxAqi = AirQuality(2),
-                )
-                is Activity.Cycling -> default.copy(
-                    minTemperature = 10.0,
-                    maxTemperature = 30.0,
-                    windSpeed = 25.0,
-                    rain = false,
-                    snow = false,
-                    maxAqi = AirQuality(2),
-                )
-                is Activity.Hiking -> default.copy(
-                    minTemperature = 5.0,
-                    maxTemperature = 30.0,
-                    windSpeed = 35.0,
-                    rain = true,
-                    snow = true,
-                    maxAqi = AirQuality(3),
-                )
-                is Activity.Swimming -> default.copy(
-                    minTemperature = 20.0,
-                    maxTemperature = 35.0,
-                    windSpeed = 30.0,
-                    rain = false,
-                    snow = false,
-                    maxAqi = AirQuality(6),
-                )
-                is Activity.Custom -> default
+                is Activity.General -> {
+                    default
+                }
+                is Activity.Walking -> {
+                    default.copy(
+                        minTemperature = -10.0,
+                        maxTemperature = 30.0,
+                        windSpeed = 35.0,
+                        rain = true,
+                        snow = true,
+                        maxAqi = AirQuality(5),
+                    )
+                }
+                is Activity.Running -> {
+                    default.copy(
+                        minTemperature = 10.0,
+                        maxTemperature = 30.0,
+                        windSpeed = 25.0,
+                        rain = false,
+                        snow = false,
+                        maxAqi = AirQuality(2),
+                    )
+                }
+                is Activity.Cycling -> {
+                    default.copy(
+                        minTemperature = 10.0,
+                        maxTemperature = 30.0,
+                        windSpeed = 25.0,
+                        rain = false,
+                        snow = false,
+                        maxAqi = AirQuality(2),
+                    )
+                }
+                is Activity.Hiking -> {
+                    default.copy(
+                        minTemperature = 5.0,
+                        maxTemperature = 30.0,
+                        windSpeed = 35.0,
+                        rain = true,
+                        snow = true,
+                        maxAqi = AirQuality(3),
+                    )
+                }
+                is Activity.Swimming -> {
+                    default.copy(
+                        minTemperature = 20.0,
+                        maxTemperature = 35.0,
+                        windSpeed = 30.0,
+                        rain = false,
+                        snow = false,
+                        maxAqi = AirQuality(6),
+                    )
+                }
+                is Activity.Custom -> {
+                    default
+                }
             }
     }
 }
