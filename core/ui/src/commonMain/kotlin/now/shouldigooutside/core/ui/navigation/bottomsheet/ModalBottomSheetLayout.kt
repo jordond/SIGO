@@ -10,8 +10,6 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Dp
 import now.shouldigooutside.core.ui.components.BottomSheetDefaults
 import now.shouldigooutside.core.ui.components.ModalBottomSheet
-import now.shouldigooutside.core.ui.components.bottomsheet.ModalBottomSheetDefaults
-import now.shouldigooutside.core.ui.components.bottomsheet.ModalBottomSheetProperties
 import now.shouldigooutside.core.ui.contentColorFor
 
 @Composable
@@ -26,7 +24,6 @@ public fun ModalBottomSheetLayout(
     scrimColor: Color = BottomSheetDefaults.parent.ScrimColor,
     dragHandle: @Composable (() -> Unit)? = { BottomSheetDefaults.DragHandle() },
     contentWindowInsets: @Composable () -> WindowInsets = { BottomSheetDefaults.parent.windowInsets },
-    properties: ModalBottomSheetProperties = ModalBottomSheetDefaults.properties,
     content: @Composable () -> Unit,
 ) {
     Column(modifier = modifier) {

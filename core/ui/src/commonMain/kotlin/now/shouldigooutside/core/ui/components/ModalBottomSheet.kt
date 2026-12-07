@@ -1,27 +1,48 @@
 package now.shouldigooutside.core.ui.components
 
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.composeunstyled.DragHandle
+import com.composeunstyled.DrawerPanelAlignment
+import com.composeunstyled.Overlay
+import com.composeunstyled.Panel
+import com.composeunstyled.UnstyledDrawer
+import com.composeunstyled.Viewport
 import now.shouldigooutside.core.ui.AppTheme
 import now.shouldigooutside.core.ui.LocalContainerColor
 import now.shouldigooutside.core.ui.LocalContentColor
-import now.shouldigooutside.core.ui.components.bottomsheet.BasicModalBottomSheet
+import now.shouldigooutside.core.ui.components.bottomsheet.SheetAnimationSpec
 import now.shouldigooutside.core.ui.components.bottomsheet.SheetState
+import now.shouldigooutside.core.ui.components.bottomsheet.SheetValue
 import now.shouldigooutside.core.ui.components.bottomsheet.rememberModalBottomSheetState
 import now.shouldigooutside.core.ui.contentColorFor
 import now.shouldigooutside.core.ui.preview.AppPreview
@@ -39,26 +60,69 @@ public fun ModalBottomSheet(
     border: Boolean = true,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    if (isVisible) {
-        BasicModalBottomSheet(
-            modifier = modifier,
-            sheetState = sheetState,
-            onDismissRequest = onDismissRequest,
-            sheetGesturesEnabled = sheetGesturesEnabled,
-            containerColor = containerColor,
-            scrimColor = AppTheme.colors.scrim,
-            shape = BottomSheetDefaults.ModalBottomSheetShape,
-            dragHandle = dragHandle,
-            border = border,
-            content = {
-                CompositionLocalProvider(
-                    LocalContainerColor provides containerColor,
-                    LocalContentColor provides contentColor,
+    if (!isVisible) return
+
+    val currentOnDismissRequest by rememberUpdatedState(onDismissRequest)
+    val scrimColor = AppTheme.colors.scrim
+    val shape = BottomSheetDefaults.ModalBottomSheetShape
+    val contentWindowInsets = BottomSheetDefaults.parent.windowInsets
+    val ime = WindowInsets.ime
+
+    LaunchedEffect(sheetState) { sheetState.show() }
+
+    UnstyledDrawer(
+        state = sheetState.drawerState,
+        gesturesEnabled = sheetGesturesEnabled,
+        onDismissed = { currentOnDismissRequest() },
+        overlay = {
+            Overlay(
+                modifier = Modifier.fillMaxSize().background(scrimColor),
+                enter = fadeIn(SheetAnimationSpec),
+                exit = fadeOut(SheetAnimationSpec),
+            )
+        },
+    ) {
+        // The sheet is its own window, nothing resizes it for the keyboard, so the viewport stops
+        // above the IME. The inset is then consumed so the content does not pad for it twice.
+        Viewport(
+            modifier = Modifier.fillMaxSize(),
+            panelAlignment = DrawerPanelAlignment.Center,
+            windowInsets = ime,
+        ) {
+            Panel(
+                modifier = modifier
+                    .widthIn(max = BottomSheetDefaults.parent.SheetMaxWidth)
+                    .fillMaxWidth()
+                    .consumeWindowInsets(ime),
+            ) {
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .background(color = containerColor, shape = shape)
+                        .then(
+                            if (border) Modifier.brutalBorder(shape = shape, width = 8.dp) else Modifier,
+                        ).windowInsetsPadding(contentWindowInsets),
                 ) {
-                    content()
+                    if (dragHandle != null) {
+                        DragHandle(
+                            modifier = Modifier
+                                .align(Alignment.CenterHorizontally)
+                                .clickable(interactionSource = null, indication = null) {
+                                    sheetState.drawerState.targetValue = SheetValue.Hidden
+                                },
+                        ) {
+                            dragHandle()
+                        }
+                    }
+                    CompositionLocalProvider(
+                        LocalContainerColor provides containerColor,
+                        LocalContentColor provides contentColor,
+                    ) {
+                        content()
+                    }
                 }
-            },
-        )
+            }
+        }
     }
 }
 
