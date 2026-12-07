@@ -21,7 +21,6 @@ kotlin {
             implementation(projects.core.model)
             implementation(projects.core.platform)
             implementation(projects.core.resources)
-            implementation(projects.core.ui)
             implementation(projects.core.uiIcons)
 
             implementation(libs.compass.autocomplete)

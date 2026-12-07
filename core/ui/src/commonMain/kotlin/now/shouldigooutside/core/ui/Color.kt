@@ -5,13 +5,11 @@ import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.Transition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.updateTransition
-import androidx.compose.material3.ColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 
@@ -161,54 +159,12 @@ public fun Colors.contentColorFor(backgroundColor: Color): Color {
 
 @Composable
 internal fun Colors.animate(
-    animationSpec: @Composable Transition.Segment<ColorScheme>.() -> FiniteAnimationSpec<Color> = {
+    animationSpec: @Composable Transition.Segment<Colors>.() -> FiniteAnimationSpec<Color> = {
         spring()
     },
     label: String = "ColorSchemeAnimation",
 ): Colors {
-    val colorScheme = remember(this) {
-        // Map the custom Colors object to a ColorScheme object, ignoring the ones that can't map
-        ColorScheme(
-            primary = primary,
-            onPrimary = onPrimary,
-            secondary = secondary,
-            onSecondary = onSecondary,
-            tertiary = tertiary,
-            onTertiary = onTertiary,
-            error = error,
-            onError = onError,
-            primaryContainer = success,
-            onPrimaryContainer = onSuccess,
-            secondaryContainer = disabled,
-            onSecondaryContainer = onDisabled,
-            tertiaryContainer = text,
-            onTertiaryContainer = textSecondary,
-            onSurfaceVariant = textDisabled,
-            background = background,
-            onBackground = onBackground,
-            surface = surface,
-            onSurface = onSurface,
-            outline = outline,
-            scrim = scrim,
-            inversePrimary = elevation,
-            surfaceVariant = Color.Unspecified,
-            surfaceTint = Color.Unspecified,
-            inverseSurface = Color.Unspecified,
-            inverseOnSurface = Color.Unspecified,
-            errorContainer = Color.Unspecified,
-            onErrorContainer = Color.Unspecified,
-            outlineVariant = Color.Unspecified,
-            surfaceBright = Color.Unspecified,
-            surfaceDim = Color.Unspecified,
-            surfaceContainer = Color.Unspecified,
-            surfaceContainerHigh = Color.Unspecified,
-            surfaceContainerHighest = Color.Unspecified,
-            surfaceContainerLow = Color.Unspecified,
-            surfaceContainerLowest = Color.Unspecified,
-        )
-    }
-
-    val transition = updateTransition(targetState = colorScheme, label = "animated_colors")
+    val transition = updateTransition(targetState = this, label = "animated_colors")
 
     val primary by transition.animateColor(
         label = "color_primary",
@@ -252,22 +208,22 @@ internal fun Colors.animate(
     )
     val success by transition.animateColor(
         label = "color_success",
-        targetValueByState = { it.primaryContainer },
+        targetValueByState = { it.success },
         transitionSpec = animationSpec,
     )
     val onSuccess by transition.animateColor(
         label = "color_onSuccess",
-        targetValueByState = { it.onPrimaryContainer },
+        targetValueByState = { it.onSuccess },
         transitionSpec = animationSpec,
     )
     val disabled by transition.animateColor(
         label = "color_disabled",
-        targetValueByState = { it.secondaryContainer },
+        targetValueByState = { it.disabled },
         transitionSpec = animationSpec,
     )
     val onDisabled by transition.animateColor(
         label = "color_onDisabled",
-        targetValueByState = { it.onSecondaryContainer },
+        targetValueByState = { it.onDisabled },
         transitionSpec = animationSpec,
     )
     val surface by transition.animateColor(
@@ -297,17 +253,17 @@ internal fun Colors.animate(
     )
     val text by transition.animateColor(
         label = "color_text",
-        targetValueByState = { it.tertiaryContainer },
+        targetValueByState = { it.text },
         transitionSpec = animationSpec,
     )
     val textSecondary by transition.animateColor(
         label = "color_textSecondary",
-        targetValueByState = { it.onTertiaryContainer },
+        targetValueByState = { it.textSecondary },
         transitionSpec = animationSpec,
     )
     val textDisabled by transition.animateColor(
         label = "color_textDisabled",
-        targetValueByState = { it.onSurfaceVariant },
+        targetValueByState = { it.textDisabled },
         transitionSpec = animationSpec,
     )
     val scrim by transition.animateColor(
@@ -317,7 +273,7 @@ internal fun Colors.animate(
     )
     val elevation by transition.animateColor(
         label = "color_elevation",
-        targetValueByState = { it.inversePrimary },
+        targetValueByState = { it.elevation },
         transitionSpec = animationSpec,
     )
     return copy(

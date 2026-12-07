@@ -91,7 +91,6 @@ Uses `--no-verify` since the lint already ran.
 | `kit app build <android\|ios>` | Builds the debug app and prints the artifact path              |
 | `kit app uninstall` / `kit app clear` | Removes the app, or wipes its data, on a device          |
 | `kit device list` / `kit device boot` | Lists or boots simulators, emulators and devices         |
-| `kit lumo <component>`     | Adds a Lumo UI component                                            |
 | `kit xcode`                | Opens the Xcode project                                             |
 | `kit clean`                | Removes build output                                                |
 | `kit cli [args]`           | Builds `:apps:cli:installDist` and runs the SIGO CLI with the arguments |
