@@ -5,15 +5,15 @@ plugins {
 
 android {
     namespace = "now.shouldigooutside.baselineprofile"
-    compileSdk = libs.versions.sdk.compile
+    compileSdk = libs.versions.app.android.sdk.compile
         .get()
         .toInt()
 
     defaultConfig {
-        minSdk = libs.versions.sdk.min
+        minSdk = libs.versions.app.android.sdk.min
             .get()
             .toInt()
-        targetSdk = libs.versions.sdk.target
+        targetSdk = libs.versions.app.android.sdk.target
             .get()
             .toInt()
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

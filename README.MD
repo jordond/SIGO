@@ -62,7 +62,7 @@ There are two ways to set up the app:
 - Hosted backend API
     - Cloudflare Workers or a standalone JVM server (Docker)
 - Direct access to the Weather API via the app
-    - This requires you to add your API Token to the `./app-env.properties` file
+    - This requires you to add your API Token to the `.env` file
     - The token is embedded via BuildConfig, and the app will call the weather API directly
 
 ## Setup
@@ -74,29 +74,32 @@ git clone git@github.com:jordond/sigo
 cd sigo
 ```
 
-Run the init script:
+Tooling goes through [kit](https://github.com/jordond/kit), which needs [Bun](https://bun.sh):
 
 ```shell
-# Prompts for your Visual Crossing API key
-./sigo init
+# Once: puts `kit` on your PATH
+bun add -g @jordond/kit
+
+# Creates .env from .env.example and installs dependencies
+kit init
 
 # Optional, for development
-./sigo init ktlint
-./sigo init hooks
+kit hooks
 ```
 
-This stores your API key in `app-env.properties`. If you're deploying a custom backend to
-Cloudflare, also set `APP_BACKEND_URL` in that file.
+Put your API key in `.env` (`FORECAST_API_KEY`), then run `kit env sync`: it renders
+`app-env.properties`, which the Gradle build reads. If you're deploying a custom backend to
+Cloudflare, also set `APP_BACKEND_URL` in `.env`.
 
 ## Building front-end app
 
 Decide whether you're using a [Custom Backend](#custom-backend-api) or calling
-the [Visual Crossing API](https://www.visualcrossing.com/) directly, then edit `app-env.properties`:
+the [Visual Crossing API](https://www.visualcrossing.com/) directly, then edit `.env` and run `kit env sync`:
 
 ### Custom Backend
 
 ```properties
-# app-env.properties
+# .env
 APP_BACKEND_URL=https://api.my-domain.net
 USE_DIRECT_API=false
 FORECAST_API_KEY=<your Visual Crossing API key>
@@ -105,7 +108,7 @@ FORECAST_API_KEY=<your Visual Crossing API key>
 ### Direct to Visual Crossing
 
 ```properties
-# app-env.properties
+# .env
 USE_DIRECT_API=true
 FORECAST_API_KEY=<your Visual Crossing API key>
 ```

@@ -1,0 +1,10 @@
+#!/bin/bash
+
+# Installed into .git/hooks by `kit hooks`.
+
+set -euo pipefail
+
+ROOT="$(git rev-parse --show-toplevel)"
+
+echo "Running pre-commit hook"
+"$ROOT/.kit/node_modules/.bin/kit" lint --staged "$@"

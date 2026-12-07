@@ -32,6 +32,7 @@ backend/lib
 fastlane_service_account.json
 fastlane_appstore_connect_key.p8
 
+.env
 app-env.properties
 
 apps/ios/Podfile.lock
@@ -45,10 +46,11 @@ app/build
 release/
 !apps/android/src/release/
 *.apk
-.app
 *.key
 .dev.vars
 
 # Firebase config (contributors must create their own Firebase project)
 google-services.json
 GoogleService-Info.plist
+# Worker bundle validation output (kit build worker)
+apps/api/worker/dist/

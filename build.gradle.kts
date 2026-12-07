@@ -14,4 +14,47 @@ plugins {
     alias(libs.plugins.buildKonfig).apply(false)
     alias(libs.plugins.crashlytics).apply(false)
     alias(libs.plugins.poko).apply(false)
+    alias(libs.plugins.spotless)
+}
+
+val ktlintVersion = libs.versions.ktlint.get()
+
+// Root build scripts and buildLogic, which is an included build and so not a subproject.
+spotless {
+    kotlin {
+        ktlint(ktlintVersion).setEditorConfigPath("$rootDir/.editorconfig")
+        target("buildLogic/**/*.kt")
+        targetExclude("**/build/**")
+        toggleOffOn()
+        endWithNewline()
+    }
+    kotlinGradle {
+        ktlint(ktlintVersion).setEditorConfigPath("$rootDir/.editorconfig")
+        target("*.gradle.kts", "buildLogic/**/*.gradle.kts")
+        targetExclude("**/build/**")
+    }
+}
+
+subprojects {
+    apply {
+        plugin(
+            rootProject.libs.plugins.spotless
+                .get()
+                .pluginId,
+        )
+    }
+
+    configure<com.diffplug.gradle.spotless.SpotlessExtension> {
+        kotlin {
+            ktlint(ktlintVersion).setEditorConfigPath("$rootDir/.editorconfig")
+            target("src/**/*.kt")
+            targetExclude("**/build/**", "**/generated/**")
+            toggleOffOn()
+            endWithNewline()
+        }
+        kotlinGradle {
+            ktlint(ktlintVersion).setEditorConfigPath("$rootDir/.editorconfig")
+            target("*.gradle.kts")
+        }
+    }
 }

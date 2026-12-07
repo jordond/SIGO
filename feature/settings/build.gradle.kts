@@ -51,9 +51,10 @@ kotlin {
 val versionTask = tasks.named<AppVersion>("appVersion") {
     version = libs.versions.app.android.version
         .get()
-    code = libs.versions.app.android.code
-        .get()
-        .toInt()
+    code = providers
+        .gradleProperty("kit.versionCode")
+        .map { it.toInt() }
+        .getOrElse(1)
 }
 
 kotlin.sourceSets.commonMain.configure {

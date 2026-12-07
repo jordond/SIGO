@@ -4,12 +4,11 @@ app-name = "now.shouldigooutside"
 app-desktop-version = "1.0.0"
 app-ios-version = "1.2.4"
 app-android-version = "1.2.4"
-app-android-code = "29"
 api-server-version = "1.1.8"
-sdk-target = "37"
-sdk-compile = "37"
-sdk-min = "30"
-jvmTarget = "21"
+app-android-sdk-target = "37"
+app-android-sdk-compile = "37"
+app-android-sdk-min = "30"
+app-jvm-target = "21"
 jvmTargetServer = "25"
 ############################
 
@@ -17,6 +16,8 @@ car-app = "1.7.0"
 glance = "1.2.0"
 work = "2.12.0"
 kotlin = "2.5.0"
+spotless = "8.12.0"
+ktlint = "1.8.0"
 agp = "9.5.3"
 androidx-activity = "1.13.0"
 androidx-compose-ui-tooling = "1.13.1"
@@ -215,6 +216,7 @@ logic-plugins = [
 ]
 
 [plugins]
+spotless = { id = "com.diffplug.spotless", version.ref = "spotless" }
 jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 multiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }
 compose-compiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }

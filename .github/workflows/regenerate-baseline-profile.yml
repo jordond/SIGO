@@ -23,14 +23,10 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      - name: Setup Java
-        uses: actions/setup-java@v6
+      - name: Setup kit
+        uses: jordond/kit/.github/actions/setup@e7d8d4fe91e7df63d1ec40d02f47448eae6e8bc2 # v0.26.0
         with:
-          java-version: 25
-          distribution: temurin
-
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v6
+          java: 25
 
       - name: Copy sample app-env
         run: cp ./.github/ci-app-env.properties ./app-env.properties
@@ -46,7 +42,7 @@ jobs:
 
       - name: Generate baseline profile (GMD)
         run: |
-          ./gradlew :apps:android:pixel6Api34GenerateReleaseBaselineProfile \
+          kit gradle :apps:android:pixel6Api34GenerateReleaseBaselineProfile \
             -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect
 
       - name: Upload profile artifact

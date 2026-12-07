@@ -21,16 +21,12 @@ project and download the config file:
 
 ## Configuration
 
-Copy the sample env file and fill in your values:
+`kit init` creates `.env` from `.env.example`. Fill in your values there, then render
+`app-env.properties` (what Gradle reads) from it:
 
 ```shell
-cp app-env.sample.properties app-env.properties
-```
-
-Or run the init script which does this for you:
-
-```shell
-./sigo init
+kit init
+kit env sync
 ```
 
 ### API access
@@ -65,7 +61,7 @@ See [Cloudflare Worker](../api/cloudflare.md) for deploying your own backend.
 No signing config needed. Build with:
 
 ```shell
-./sigo gradle :apps:android:assembleDebug
+kit gradle :apps:android:assembleDebug
 ```
 
 The APK is written to:
@@ -80,6 +76,9 @@ apps/android/build/outputs/apk/debug/android-debug.apk
 
 Release builds require a signing keystore. If no keystore is configured, the build falls back to
 the debug signing key.
+
+`kit release setup android` does steps 1 to 3 for you: it creates the keystore in `~/.keystores/`
+and writes the three `ANDROID_KEYSTORE_*` values to `.env`. To do it by hand:
 
 ### 1. Create a keystore
 
@@ -109,21 +108,21 @@ base64 -i release.jks | tr -d '\n'
 
 Copy the output.
 
-### 3. Add signing properties to `app-env.properties`
+### 3. Add signing values to `.env`
 
 ```properties
-APP_KEYSTORE_BASE64=<base64 output from step 2>
-APP_KEYSTORE_PASSWORD=<password>
-APP_KEYSTORE_KEY_ALIAS=my-key-alias
+ANDROID_KEYSTORE_BASE64=<base64 output from step 2>
+ANDROID_KEYSTORE_PASSWORD=<password>
+ANDROID_KEYSTORE_ALIAS=my-key-alias
 ```
 
-Gradle decodes the base64 keystore at build time and writes it to
-`apps/android/build/signing/release.jks`.
+kit's `dev.jordond.kit.release` Gradle plugin reads these from the environment and signs the release
+build. kit loads `.env` into the environment, so run the build through `kit`.
 
 ### 4. Build
 
 ```shell
-./sigo gradle :apps:android:assembleRelease
+kit gradle :apps:android:assembleRelease
 ```
 
 Output locations:
@@ -145,19 +144,21 @@ correctly.
 
 ## CI / Environment variables
 
-All properties can also be provided as environment variables. The build checks `app-env.properties`
-first, then falls back to `System.getenv()`:
+The signing values are read from the environment, and `APP_BACKEND_URL` falls back to it when
+`app-env.properties` does not set it:
 
 ```shell
-export APP_KEYSTORE_BASE64="..."
-export APP_KEYSTORE_PASSWORD="..."
-export APP_KEYSTORE_KEY_ALIAS="..."
+export ANDROID_KEYSTORE_BASE64="..."
+export ANDROID_KEYSTORE_PASSWORD="..."
+export ANDROID_KEYSTORE_ALIAS="..."
 export APP_BACKEND_URL="https://api.your-domain.com"
 ```
 
+To publish to Google Play, see `kit release android` in [Commands Reference](../scripts.md#releasing).
+
 ---
 
-## Full `app-env.properties` example
+## Full `.env` example
 
 ```properties
 # API access (pick one)
@@ -167,9 +168,9 @@ FORECAST_API_KEY=abc123
 # USE_DIRECT_API=false
 # APP_BACKEND_URL=https://api.your-domain.com
 # Release signing
-APP_KEYSTORE_BASE64=MIIKUQIBAzCCCh...
-APP_KEYSTORE_PASSWORD=my-secure-password
-APP_KEYSTORE_KEY_ALIAS=my-key-alias
+ANDROID_KEYSTORE_BASE64=MIIKUQIBAzCCCh...
+ANDROID_KEYSTORE_PASSWORD=my-secure-password
+ANDROID_KEYSTORE_ALIAS=my-key-alias
 # Optional
 ENABLE_INTERNAL_SETTINGS=false
 ```

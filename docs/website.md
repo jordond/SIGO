@@ -44,13 +44,14 @@ See `website/CLAUDE.md` for the full design context, palette, and principles.
 ## Local Development
 
 ```shell
-./sigo website dev   # Start Astro dev server (from project root)
+kit dev website      # Start Astro dev server
+kit preview website  # Build + run locally via Wrangler dev
 
 # Or directly from the website directory:
 cd website
-pnpm install
-pnpm run dev         # Astro dev server
-pnpm run preview     # Build + run locally via Wrangler dev
+bun install
+bun run dev          # Astro dev server
+bun run preview      # Build + run locally via Wrangler dev
 ```
 
 ## Environments
@@ -64,17 +65,17 @@ Configured in `website/wrangler.jsonc`:
 
 ## Deploying
 
-Use the `./sigo` CLI from the project root:
+Use `kit`:
 
 ```shell
 # Deploy to production
-./sigo release:website
+kit deploy website
 
 # Deploy to staging
-./sigo release:website --env staging
+kit deploy website --env staging
 
-# Dry run (build + preview deploy without publishing)
-./sigo release:website --dry-run
+# Print what would run, deploy nothing
+kit deploy website --dry-run
 ```
 
-See [scripts.md](scripts.md#sigo-releasewebsite) for the full options reference.
+See [scripts.md](scripts.md#website) for the command reference.
