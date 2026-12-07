@@ -86,6 +86,7 @@ public fun ModalBottomSheet(
         onDispose { sheetState.detach() }
     }
     LaunchedEffect(sheetState) { sheetState.present() }
+    LaunchedEffect(sheetState.drawerState) { sheetState.trackShown(sheetState.drawerState) }
     LaunchedEffect(sheetState) { sheetState.reportDismissals { currentOnDismissRequest() } }
 
     // Keyed on the drawer state: a sheet that has to start over gets a drawer state of its own.

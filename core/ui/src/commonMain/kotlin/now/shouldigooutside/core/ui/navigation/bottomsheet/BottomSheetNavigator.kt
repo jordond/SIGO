@@ -29,7 +29,7 @@ import kotlinx.coroutines.flow.transform
 import kotlinx.coroutines.launch
 import now.shouldigooutside.core.ui.components.bottomsheet.SheetState
 import now.shouldigooutside.core.ui.components.bottomsheet.SheetValue
-import now.shouldigooutside.core.ui.components.bottomsheet.rememberModalBottomSheetState
+import now.shouldigooutside.core.ui.components.bottomsheet.rememberSheetState
 import now.shouldigooutside.core.ui.navigation.BackHandler
 
 public class BottomSheetNavigatorSheetState(
@@ -59,12 +59,13 @@ public class BottomSheetNavigatorSheetState(
  */
 @Composable
 public fun rememberBottomSheetNavigator(
-    skipPartiallyExpanded: Boolean = false,
+    @Suppress("UNUSED_PARAMETER") skipPartiallyExpanded: Boolean = false,
     confirmValueChange: (SheetValue) -> Boolean = { true },
 ): BottomSheetNavigator {
-    val sheetState = rememberModalBottomSheetState(
-        skipPartiallyExpanded = skipPartiallyExpanded,
+    // The back stack is restored with the sheet, but its entry only attaches a few frames later.
+    val sheetState = rememberSheetState(
         confirmValueChange = confirmValueChange,
+        keepRestoredUntilAttached = true,
     )
 
     return remember(sheetState) { BottomSheetNavigator(sheetState) }

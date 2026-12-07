@@ -37,7 +37,7 @@ import now.shouldigooutside.core.ui.AppTheme
  * using it leaves composition the state is reset to [SheetValue.Hidden] (the drawer state behind it
  * is replaced, so no value change is requested and [confirmValueChange] is not asked), and the next
  * sheet animates in from the edge. An open sheet is saved across Android activity recreation and
- * comes back open without animating; see [rememberModalBottomSheetState].
+ * comes back open with the panel in place, not sliding in; see [rememberModalBottomSheetState].
  */
 @Stable
 public class SheetState internal constructor(
@@ -47,6 +47,9 @@ public class SheetState internal constructor(
     internal var confirmValueChange: (SheetValue) -> Boolean = confirmValueChange
 
     private var attachCount: Int by mutableIntStateOf(0)
+
+    /** Set when this state was restored open and no sheet has had its say about it yet. */
+    private var restoredOpen = initialValue == SheetValue.Expanded
 
     /**
      * The drawer state behind the sheet. It is replaced, never rewound, whenever the sheet has to
@@ -92,27 +95,46 @@ public class SheetState internal constructor(
             )
 
     /**
-     * Whether the drawer shows its modal, which is the drawer's own visibility rule: a value
-     * other than hidden, or a panel still on its way out. The sheet is composed only then, so the
-     * drawer's hidden in-place host never composes it. Nothing else is part of it, deliberately:
-     * the drawer unmounts its modal when this is false, and a sheet that is not presented
-     * is never asked to move, see [accepts] and [moveTo].
+     * Whether the panel has been on screen since this drawer state was created, or is settled
+     * open. It is latched: dragging a panel that is still opening back to the bottom does not
+     * unset it. The drawer only settles at hidden once a viewport has measured it, which having
+     * been on screen proves, see [accepts].
+     */
+    private var shownDrawer: UnstyledDrawerState<SheetValue>? by mutableStateOf(null)
+
+    private val isShown: Boolean
+        get() = shownDrawer === drawerState ||
+            drawerState.currentValue != SheetValue.Hidden ||
+            drawerState.offset > PanelVisibleThreshold
+
+    /** Latches [isShown] for [drawer], called once its panel is seen on screen. */
+    internal suspend fun trackShown(drawer: UnstyledDrawerState<SheetValue>) {
+        snapshotFlow { drawer.currentValue != SheetValue.Hidden || drawer.offset > PanelVisibleThreshold }
+            .first { it }
+        if (drawerState === drawer) shownDrawer = drawer
+    }
+
+    /**
+     * Whether the sheet is composed, which follows the drawer's own visibility rule: the drawer
+     * unmounts its modal, and composes its content in place in a hidden host, when none of these
+     * hold. They are a value other than hidden, a panel still on its way out, and a panel
+     * being dragged or settling after it was on screen (the drawer's `isDragging`, which is not
+     * public, is covered by "not idle"). Composing the sheet only while this is true keeps the
+     * hidden host from composing it. Not idle is only trusted once the panel has been on screen:
+     * before that, a drawer that is waiting for its first measure is not idle either.
      */
     internal val isPresented: Boolean
         get() = drawerState.currentValue != SheetValue.Hidden ||
             drawerState.targetValue != SheetValue.Hidden ||
-            drawerState.offset > PanelVisibleThreshold
-
-    /** Whether any part of the panel has been on screen, or it is settled open. */
-    private val isShown: Boolean
-        get() = drawerState.currentValue != SheetValue.Hidden ||
-            drawerState.offset > PanelVisibleThreshold
+            drawerState.offset > PanelVisibleThreshold ||
+            (isShown && !drawerState.isIdle)
 
     /**
-     * Whether a request to move to [target] may go ahead. Hidden is refused while the panel is
-     * not on screen: the drawer only settles after a viewport measured it, and a viewport
-     * is only composed while the drawer is presented, which hidden is not. A sheet hidden that
-     * early is reset by [moveTo] instead.
+     * Whether a request to move to [target] may go ahead. Hidden is refused until the panel has
+     * been on screen: the drawer only settles after a viewport measured it, and a viewport is
+     * only composed while the drawer is presented. The refusal is of "never laid out", not "not
+     * on screen right now": a panel that has been dragged back to the bottom while it was still
+     * opening can be dismissed. A sheet hidden before that is reset by [moveTo] instead.
      */
     private fun accepts(target: SheetValue): Boolean =
         (target != SheetValue.Hidden || isShown) && confirmValueChange(target)
@@ -159,6 +181,20 @@ public class SheetState internal constructor(
 
     internal fun attach() {
         attachCount++
+        restoredOpen = false
+    }
+
+    /**
+     * Called after the composition that restored this state: a state restored open is only kept
+     * open when a sheet attached in that composition, so a caller that shows the sheet again
+     * after the restore. Otherwise nothing is on screen and the next sheet must slide in, so the
+     * state starts over hidden. [keepUntilAttached] is for owners that bring their sheet back later
+     * than the first composition, the bottom sheet navigator restores its back stack first.
+     */
+    internal fun settleRestore(keepUntilAttached: Boolean) {
+        if (!restoredOpen || keepUntilAttached) return
+        restoredOpen = false
+        if (!isAttached) drawerState = newDrawerState(SheetValue.Hidden)
     }
 
     /** Resets the state to hidden once the last sheet using it is gone. */
@@ -226,8 +262,11 @@ public object BottomSheetDefaults {
  * Create and remember a [SheetState] for a modal bottom sheet.
  *
  * An open sheet is saved: after the activity is recreated (a dark mode, language or font size
- * change, or process death) the sheet comes back open, without animating in again. A sheet that
- * was hidden, or animating out, comes back hidden.
+ * change, or process death) a sheet that is shown again in the first composition after the
+ * restore comes back open, with the panel in place instead of sliding in again. The scrim still
+ * fades in. A caller that does not restore its own visibility has no sheet in that composition,
+ * so the state starts over hidden and the next open slides in. A sheet that was hidden, or
+ * animating out, comes back hidden.
  *
  * @param skipPartiallyExpanded Kept for source compatibility. The sheet has no partially expanded
  *   state, so it always expands fully and hides completely.
@@ -237,6 +276,13 @@ public object BottomSheetDefaults {
 public fun rememberModalBottomSheetState(
     @Suppress("UNUSED_PARAMETER") skipPartiallyExpanded: Boolean = false,
     confirmValueChange: (SheetValue) -> Boolean = { true },
+): SheetState = rememberSheetState(confirmValueChange, keepRestoredUntilAttached = false)
+
+/** [rememberModalBottomSheetState] for an owner that attaches its sheet later than the first composition. */
+@Composable
+internal fun rememberSheetState(
+    confirmValueChange: (SheetValue) -> Boolean,
+    keepRestoredUntilAttached: Boolean,
 ): SheetState {
     val state = rememberSaveable(
         saver = Saver<SheetState, Boolean>(
@@ -254,7 +300,10 @@ public fun rememberModalBottomSheetState(
     ) {
         SheetState(initialValue = SheetValue.Hidden, confirmValueChange = confirmValueChange)
     }
-    SideEffect { state.confirmValueChange = confirmValueChange }
+    SideEffect {
+        state.confirmValueChange = confirmValueChange
+        state.settleRestore(keepRestoredUntilAttached)
+    }
     return state
 }
 

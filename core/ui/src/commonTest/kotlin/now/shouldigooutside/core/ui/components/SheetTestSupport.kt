@@ -2,6 +2,7 @@ package now.shouldigooutside.core.ui.components
 
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.onAllNodesWithText
 import now.shouldigooutside.core.ui.components.bottomsheet.SheetState
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
@@ -31,3 +32,16 @@ internal fun assertPanelInMotion(state: SheetState) {
     assertTrue(state.drawerState.offset > 0f, "the panel is not on screen yet")
     assertFalse(state.drawerState.isIdle, "the panel has already settled")
 }
+
+/** Lets the clock run until the sheet has finished whatever it was doing. */
+@OptIn(ExperimentalTestApi::class)
+internal fun ComposeUiTest.settleSheet() {
+    waitForIdle()
+    mainClock.advanceTimeBy(1_000)
+    waitForIdle()
+}
+
+/** How many nodes show [text], the sheet body by default. */
+@OptIn(ExperimentalTestApi::class)
+internal fun ComposeUiTest.sheetBodies(text: String = "sheet body") =
+    onAllNodesWithText(text).fetchSemanticsNodes().size
