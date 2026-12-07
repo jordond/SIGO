@@ -1,11 +1,10 @@
 package now.shouldigooutside.core.ui.components
 
-import androidx.compose.animation.core.MutableTransitionState
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.updateTransition
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.ScrollState
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.Interaction
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
@@ -17,19 +16,15 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentSize
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CornerBasedShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -40,17 +35,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.takeOrElse
-import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Popup
-import androidx.compose.ui.window.PopupProperties
-import com.nomanr.composables.internal.MotionSchemeKeyTokens
+import androidx.compose.ui.unit.roundToIntRect
+import com.composeunstyled.DropdownMenuPanel
+import com.composeunstyled.UnstyledDropdownMenu
+import com.composeunstyled.UnstyledDropdownMenuItem
 import now.shouldigooutside.core.ui.AppTheme
 import now.shouldigooutside.core.ui.LocalContentColor
 import now.shouldigooutside.core.ui.brutal
@@ -59,6 +55,7 @@ import now.shouldigooutside.core.ui.foundation.ripple
 import now.shouldigooutside.core.ui.icons.AppIcons
 import now.shouldigooutside.core.ui.icons.lucide.Check
 import now.shouldigooutside.core.ui.icons.lucide.Droplet
+import now.shouldigooutside.core.ui.icons.lucide.Settings
 import now.shouldigooutside.core.ui.icons.lucide.Share
 import now.shouldigooutside.core.ui.icons.lucide.Wind
 import now.shouldigooutside.core.ui.preview.AppPreview
@@ -66,44 +63,20 @@ import kotlin.math.max
 import kotlin.math.min
 
 /**
- * [Material Design dropdown menu](https://m3.material.io/components/menus/overview)
+ * A menu of choices shown on a temporary surface below the [anchor], which opens it.
  *
- * Menus display a list of choices on a temporary surface. They appear when users interact with a
- * button, action, or other control.
+ * The menu is shown in a window of its own and moves to stay on screen. The [anchor] is laid out
+ * in place, and [modifier] is applied to its container.
  *
- * ![Dropdown menu
- * image](https://developer.android.com/images/reference/androidx/compose/material3/menu.png)
- *
- * A [DropdownMenu] behaves similarly to a [Popup], and will use the position of the parent layout
- * to position itself on screen. Commonly a [DropdownMenu] will be placed in a [Box] with a sibling
- * that will be used as the 'anchor'. Note that a [DropdownMenu] by itself will not take up any
- * space in a layout, as the menu is displayed in a separate window, on top of other content.
- *
- * The [content] of a [DropdownMenu] will typically be [DropdownMenuItem]s, as well as custom
- * content. Using [DropdownMenuItem]s will result in a menu that matches the Material specification
- * for menus. Also note that the [content] is placed inside a scrollable [Column], so using a
- * [androidx.compose.foundation.lazy.LazyColumn] as the root layout inside [content] is unsupported.
- *
- * [onDismissRequest] will be called when the menu should close - for example when there is a tap
- * outside the menu, or when the back key is pressed.
- *
- * [DropdownMenu] changes its positioning depending on the available space, always trying to be
- * fully visible. Depending on layout direction, first it will try to align its start to the start
- * of its parent, then its end to the end of its parent, and then to the edge of the window.
- * Vertically, it will try to align its top to the bottom of its parent, then its bottom to top of
- * its parent, and then to the edge of the window.
- *
- * An [offset] can be provided to adjust the positioning of the menu for cases when the layout
- * bounds of its parent do not coincide with its visual bounds.
+ * [onDismissRequest] is called when the menu should close, for example on a tap outside the menu,
+ * when the back key is pressed, or when an item is clicked.
  *
  * @param expanded whether the menu is expanded or not
- * @param onDismissRequest called when the user requests to dismiss the menu, such as by tapping
- *   outside the menu's bounds
- * @param modifier [Modifier] to be applied to the menu's content
- * @param offset [DpOffset] from the original position of the menu. The offset respects the
- *   [androidx.compose.ui.unit.LayoutDirection], so the offset's x position will be added in LTR and subtracted in RTL.
- * @param scrollState a [ScrollState] to used by the menu's content for items vertical scrolling
- * @param properties [PopupProperties] for further customization of this popup's behavior
+ * @param onDismissRequest called when the user requests to dismiss the menu
+ * @param anchor the content the menu is positioned against, typically the button that opens it
+ * @param modifier [Modifier] to be applied to the anchor's container
+ * @param offset [DpOffset] from the original position of the menu. The x offset respects the layout
+ *   direction, the y offset is the gap below the anchor.
  * @param shape the shape of the menu
  * @param containerColor the container color of the menu
  * @param elevation the elevation for the shadow below the menu
@@ -111,25 +84,80 @@ import kotlin.math.min
  * @param content the content of this dropdown menu, typically a [DropdownMenuItem]
  */
 @Composable
-public expect fun DropdownMenu(
+public fun DropdownMenu(
     expanded: Boolean,
     onDismissRequest: () -> Unit,
+    anchor: @Composable () -> Unit,
     modifier: Modifier = Modifier,
     offset: DpOffset = DpOffset(0.dp, 12.dp),
-    scrollState: ScrollState = rememberScrollState(),
-    properties: PopupProperties = DefaultMenuProperties,
     shape: Shape = MenuDefaults.shape,
     containerColor: Color = MenuDefaults.containerColor,
     elevation: Dp = MenuDefaults.Elevation,
     border: BorderStroke? = BrutalDefaults.Border,
     content: @Composable ColumnScope.() -> Unit,
-)
+) {
+    var anchorBounds by remember { mutableStateOf(IntRect.Zero) }
+    var menuBounds by remember { mutableStateOf(IntRect.Zero) }
+    val transformOrigin = remember(anchorBounds, menuBounds) {
+        calculateTransformOrigin(anchorBounds, menuBounds)
+    }
+
+    UnstyledDropdownMenu(
+        expanded = expanded,
+        onExpandedChange = { if (!it) onDismissRequest() },
+        modifier = modifier,
+        sideOffset = offset.y,
+        alignmentOffset = offset.x,
+        panel = {
+            DropdownMenuPanel(
+                modifier = Modifier.onGloballyPositioned {
+                    menuBounds = it.boundsInWindow().roundToIntRect()
+                },
+                enter = scaleIn(
+                    animationSpec = tween(MenuAnimationMillis, easing = FastOutSlowInEasing),
+                    initialScale = CLOSED_SCALE_TARGET,
+                    transformOrigin = transformOrigin,
+                ),
+                exit = scaleOut(
+                    animationSpec = tween(MenuAnimationMillis, easing = FastOutSlowInEasing),
+                    targetScale = CLOSED_SCALE_TARGET,
+                    transformOrigin = transformOrigin,
+                ),
+            ) {
+                BrutalContainer(
+                    shape = shape,
+                    elevation = elevation,
+                ) {
+                    Surface(
+                        shape = shape,
+                        color = containerColor,
+                        shadowElevation = elevation,
+                        border = border,
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .padding(vertical = DropdownMenuVerticalPadding)
+                                .width(IntrinsicSize.Max),
+                            content = content,
+                        )
+                    }
+                }
+            }
+        },
+        anchor = {
+            Box(
+                Modifier.onGloballyPositioned {
+                    anchorBounds = it.boundsInWindow().roundToIntRect()
+                },
+            ) {
+                anchor()
+            }
+        },
+    )
+}
 
 /**
- * [Material Design dropdown menu](https://m3.material.io/components/menus/overview)
- *
- * Menus display a list of choices on a temporary surface. They appear when users interact with a
- * button, action, or other control.
+ * An item of a [DropdownMenu]. Clicking it calls [onClick] and then closes the menu.
  *
  * @param text text of the menu item
  * @param onClick called when this menu item is clicked
@@ -138,18 +166,15 @@ public expect fun DropdownMenu(
  * @param trailingIcon optional trailing icon to be displayed at the end of the item's text. This
  *   trailing icon slot can also accept [Text] to indicate a keyboard shortcut.
  * @param enabled controls the enabled state of this menu item. When `false`, this component will
- *   not respond to user input, and it will appear visually disabled and disabled to accessibility
- *   services.
+ *   not respond to user input, and it will appear visually disabled.
  * @param colors [MenuItemColors] that will be used to resolve the colors used for this menu item in
  *   different states. See [MenuDefaults.itemColors].
  * @param contentPadding the padding applied to the content of this menu item
  * @param interactionSource an optional hoisted [MutableInteractionSource] for observing and
- *   emitting [Interaction]s for this menu item. You can use this to change the menu item's
- *   appearance or preview the menu item in different states. Note that if `null` is provided,
- *   interactions will still happen internally.
+ *   emitting [Interaction]s for this menu item.
  */
 @Composable
-public expect fun DropdownMenuItem(
+public fun DropdownMenuItem(
     text: @Composable () -> Unit,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -159,12 +184,65 @@ public expect fun DropdownMenuItem(
     colors: MenuItemColors = MenuDefaults.itemColors(),
     contentPadding: PaddingValues = MenuDefaults.DropdownMenuItemContentPadding,
     interactionSource: MutableInteractionSource? = null,
-)
+) {
+    UnstyledDropdownMenuItem(
+        onClick = onClick,
+        modifier = modifier
+            .fillMaxWidth()
+            // Preferred min and max width used during the intrinsic measurement.
+            .sizeIn(
+                minWidth = DropdownMenuItemDefaultMinWidth,
+                maxWidth = DropdownMenuItemDefaultMaxWidth,
+            ),
+        enabled = enabled,
+        interactionSource = interactionSource,
+        indication = ripple(bounded = true),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = MenuListItemContainerHeight)
+                .padding(contentPadding),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            ProvideTextStyle(AppTheme.typography.label1) {
+                if (leadingIcon != null) {
+                    CompositionLocalProvider(
+                        LocalContentColor provides colors.leadingIconColor(enabled),
+                    ) {
+                        Box(Modifier.defaultMinSize(minWidth = MenuDefaults.LeadingIconSize)) {
+                            leadingIcon()
+                        }
+                    }
+                }
+                CompositionLocalProvider(LocalContentColor provides colors.textColor(enabled)) {
+                    Box(
+                        Modifier
+                            .weight(1f)
+                            .padding(
+                                start = if (leadingIcon != null) DropdownMenuItemHorizontalPadding else 0.dp,
+                                end = if (trailingIcon != null) DropdownMenuItemHorizontalPadding else 0.dp,
+                            ),
+                    ) {
+                        text()
+                    }
+                }
+                if (trailingIcon != null) {
+                    CompositionLocalProvider(
+                        LocalContentColor provides colors.trailingIconColor(enabled),
+                    ) {
+                        Box(Modifier.defaultMinSize(minWidth = MenuDefaults.TrailingIconSize)) {
+                            trailingIcon()
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
 
 /** Contains default values used for [DropdownMenu] and [DropdownMenuItem]. */
 public object MenuDefaults {
-    public val properties: PopupProperties = DefaultMenuProperties
-
     /** The default shadow elevation for a menu. */
     public val Elevation: Dp = BrutalElevationDefaults.Medium.default
 
@@ -212,8 +290,6 @@ public object MenuDefaults {
     public val DropdownMenuItemContentPadding: PaddingValues =
         PaddingValues(horizontal = DropdownMenuItemHorizontalPadding, vertical = 0.dp)
 }
-
-internal expect val DefaultMenuProperties: PopupProperties
 
 /**
  * Represents the text and icon colors used in a menu item at different states.
@@ -306,143 +382,6 @@ public class MenuItemColors(
     }
 }
 
-@Composable
-internal fun DropdownMenuContent(
-    modifier: Modifier,
-    expandedState: MutableTransitionState<Boolean>,
-    transformOriginState: MutableState<TransformOrigin>,
-    scrollState: ScrollState,
-    shape: Shape,
-    containerColor: Color,
-    elevation: Dp,
-    border: BorderStroke?,
-    content: @Composable ColumnScope.() -> Unit,
-) {
-    // Menu open/close animation.
-    @Suppress("DEPRECATION")
-    val transition = updateTransition(expandedState, "DropDownMenu")
-    val scaleAnimationSpec = MotionSchemeKeyTokens.DefaultSpatial.value()
-    val scale by
-        transition.animateFloat(transitionSpec = { scaleAnimationSpec }) { expanded ->
-            if (expanded) EXPANDED_SCALE_TARGET else CLOSED_SCALE_TARGET
-        }
-
-    val isInspecting = LocalInspectionMode.current
-    BrutalContainer(
-        shape = shape,
-        elevation = elevation,
-        modifier = Modifier.graphicsLayer {
-            scaleX =
-                if (!isInspecting) {
-                    scale
-                } else if (expandedState.targetState) {
-                    EXPANDED_SCALE_TARGET
-                } else {
-                    CLOSED_SCALE_TARGET
-                }
-            scaleY =
-                if (!isInspecting) {
-                    scale
-                } else if (expandedState.targetState) {
-                    EXPANDED_SCALE_TARGET
-                } else {
-                    CLOSED_SCALE_TARGET
-                }
-            transformOrigin = transformOriginState.value
-        },
-    ) {
-        Surface(
-            shape = shape,
-            color = containerColor,
-            shadowElevation = elevation,
-            border = border,
-        ) {
-            Column(
-                modifier =
-                    modifier
-                        .padding(vertical = DropdownMenuVerticalPadding)
-                        .width(IntrinsicSize.Max)
-                        .verticalScroll(scrollState),
-                content = content,
-            )
-        }
-    }
-}
-
-@Composable
-internal fun DropdownMenuItemContent(
-    text: @Composable () -> Unit,
-    onClick: () -> Unit,
-    modifier: Modifier,
-    leadingIcon: @Composable (() -> Unit)?,
-    trailingIcon: @Composable (() -> Unit)?,
-    enabled: Boolean,
-    colors: MenuItemColors,
-    contentPadding: PaddingValues,
-    interactionSource: MutableInteractionSource?,
-) {
-    Row(
-        modifier =
-            modifier
-                .clickable(
-                    enabled = enabled,
-                    onClick = onClick,
-                    interactionSource = interactionSource,
-                    indication = ripple(bounded = true),
-                ).fillMaxWidth()
-                // Preferred min and max width used during the intrinsic measurement.
-                .sizeIn(
-                    minWidth = DropdownMenuItemDefaultMinWidth,
-                    maxWidth = DropdownMenuItemDefaultMaxWidth,
-                    minHeight = MenuListItemContainerHeight,
-                ).padding(contentPadding),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        ProvideTextStyle(AppTheme.typography.label1) {
-            if (leadingIcon != null) {
-                CompositionLocalProvider(
-                    LocalContentColor provides colors.leadingIconColor(enabled),
-                ) {
-                    Box(Modifier.defaultMinSize(minWidth = MenuDefaults.LeadingIconSize)) {
-                        leadingIcon()
-                    }
-                }
-            }
-            CompositionLocalProvider(LocalContentColor provides colors.textColor(enabled)) {
-                Box(
-                    Modifier
-                        .weight(1f)
-                        .padding(
-                            start =
-                                if (leadingIcon != null) {
-                                    DropdownMenuItemHorizontalPadding
-                                } else {
-                                    0.dp
-                                },
-                            end =
-                                if (trailingIcon != null) {
-                                    DropdownMenuItemHorizontalPadding
-                                } else {
-                                    0.dp
-                                },
-                        ),
-                ) {
-                    text()
-                }
-            }
-            if (trailingIcon != null) {
-                CompositionLocalProvider(
-                    LocalContentColor provides colors.trailingIconColor(enabled),
-                ) {
-                    Box(Modifier.defaultMinSize(minWidth = MenuDefaults.TrailingIconSize)) {
-                        trailingIcon()
-                    }
-                }
-            }
-        }
-    }
-}
-
 internal fun calculateTransformOrigin(
     anchorBounds: IntRect,
     menuBounds: IntRect,
@@ -490,16 +429,13 @@ internal fun calculateTransformOrigin(
     return TransformOrigin(pivotX, pivotY)
 }
 
-internal val MenuVerticalMargin = 48.dp
+private const val MenuAnimationMillis = 300
 private val MenuListItemContainerHeight = 48.dp
 private val DropdownMenuItemHorizontalPadding = 12.dp
-internal val DropdownMenuVerticalPadding = 0.dp
+private val DropdownMenuVerticalPadding = 0.dp
 private val DropdownMenuItemDefaultMinWidth = 150.dp
 private val DropdownMenuItemDefaultMaxWidth = 280.dp
-
-// Menu open/close animation.
-internal const val EXPANDED_SCALE_TARGET = 1f
-internal const val CLOSED_SCALE_TARGET = 0f
+private const val CLOSED_SCALE_TARGET = 0f
 
 @Preview
 @Composable
@@ -512,13 +448,15 @@ private fun DropdownMenuPreview() {
                 .wrapContentSize(Alignment.TopEnd)
                 .padding(end = 24.dp),
         ) {
-            IconButton(onClick = { expanded = true }) {
-                Icon(Icons.Default.MoreVert)
-            }
             DropdownMenu(
                 expanded = expanded,
                 offset = DpOffset(0.dp, 10.dp),
                 onDismissRequest = { expanded = false },
+                anchor = {
+                    IconButton(onClick = { expanded = true }) {
+                        Icon(icon = AppIcons.Lucide.Settings)
+                    }
+                },
             ) {
                 DropdownMenuItem(
                     text = { Text("Item 1") },
@@ -567,6 +505,7 @@ private fun DropdownMenuItemPreview() {
             DropdownMenu(
                 expanded = true,
                 onDismissRequest = {},
+                anchor = { Text("Anchor") },
             ) {
                 DropdownMenuItem(
                     text = { Text("Item 1") },
