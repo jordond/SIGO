@@ -1,4 +1,3 @@
-// `kit worker watch`, was `./sigo api:worker dev`. `kit dev worker` runs this after `kit env sync`.
 import { defineCommand, KitError, requireProject, runInteractive } from '@jordond/kit'
 
 const OUTPUT = 'apps/api/worker/build/compileSync/js/main/productionExecutable/kotlin/index.mjs'

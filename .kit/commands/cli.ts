@@ -1,4 +1,3 @@
-// `kit cli [args]`, was scripts/cli.sh
 import { defineCommand, requireProject, run, runOrThrow } from '@jordond/kit'
 
 export default defineCommand({

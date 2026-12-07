@@ -1,4 +1,3 @@
-// `kit ktlint install`, was scripts/init-ktlint.sh
 import { defineCommand, KitError, requireProject, runCapture, runOrThrow } from '@jordond/kit'
 
 const REPO = 'https://github.com/ktlint/ktlint'

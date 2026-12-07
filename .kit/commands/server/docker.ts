@@ -1,4 +1,3 @@
-// `kit server docker`, was `./sigo api:server docker run`
 import { defineCommand, runInteractive } from '@jordond/kit'
 
 export default defineCommand({

@@ -5,7 +5,7 @@
 - Mac with Xcode installed
 - Apple Developer account (free or paid)
 - Java 17+ (for Gradle / KMP compilation)
-- `app-env.properties` configured at the project root (see [Configuration](#configuration))
+- `.env` configured at the project root and rendered with `kit env sync` (see [Configuration](#configuration))
 
 A **paid** Apple Developer account ($99/year) is required to install on a physical device. A free
 account works for simulator builds only.
@@ -26,7 +26,7 @@ project and download the config file:
 
 ## Configuration
 
-The iOS app doesn't read `app-env.properties` directly. Gradle compiles the shared KMP code with
+The iOS app doesn't read `.env` or `app-env.properties` directly. Gradle compiles the shared KMP code with
 those values as compile-time constants. Same setup as the
 [Android build doc](./android.md#configuration).
 
@@ -49,7 +49,7 @@ If neither is configured, Gradle will fail during the Xcode pre-build step.
 ## Opening the project
 
 ```shell
-./sigo xcode
+kit xcode
 ```
 
 Or open `apps/ios/iosApp.xcodeproj` directly. There is no separate `.xcworkspace`.
@@ -103,7 +103,8 @@ accounts have no expiry.
 ## Troubleshooting
 
 **Gradle fails during pre-build:** Make sure `app-env.properties` exists at the project root with
-valid API configuration.
+valid API configuration (`kit env sync` renders it from `.env`), and that kit is installed in `.kit/`
+(`kit init`).
 
 **Scheme not visible:** The `iosApp` scheme may be in user-specific Xcode data. If you don't see
 it, go to **Product > Scheme > New Scheme** and select the `iosApp` target.

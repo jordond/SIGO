@@ -1,4 +1,3 @@
-// `kit server run`, was `./sigo api:server run`
 import { defineCommand, requireProject, runInteractive, runOrThrow } from '@jordond/kit'
 
 export default defineCommand({

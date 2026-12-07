@@ -48,7 +48,7 @@ The following are **out of scope**:
 
 ## Best Practices for Contributors
 
-- Never commit secrets, API keys, or credentials. Use `app-env.properties` (gitignored) for local
+- Never commit secrets, API keys, or credentials. Use `.env` (gitignored) for local
   config.
 - Firebase config files (`google-services.json`, `GoogleService-Info.plist`) must not contain
   production credentials when committed.

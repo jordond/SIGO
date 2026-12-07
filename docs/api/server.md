@@ -10,29 +10,30 @@ JVM 21 and is containerized with Docker.
 The server resolves `FORECAST_API_KEY` in order:
 
 1. `FORECAST_API_KEY` environment variable at runtime (recommended for Docker/production)
-2. Baked in at compile time from `app-env.properties` in the project root
+2. Baked in at compile time from `app-env.properties` in the project root (rendered from `.env` by
+   `kit env sync`)
 
-If you've already run `./sigo init`, the key in `app-env.properties` is picked up automatically at
+If your key is in `.env` and you've run `kit env sync`, it is picked up automatically at
 build time and no environment variable is needed for local development.
 
 ## Running Locally
 
-If your key is in `app-env.properties`:
+If your key is in `.env`:
 
 ```shell
-./sigo api:server dev
+kit dev server
 ```
 
 Override the port:
 
 ```shell
-./sigo api:server dev --port 9090
+PORT=9090 kit dev server
 ```
 
 Or run directly via Gradle:
 
 ```shell
-FORECAST_API_KEY=<your-key> ./gradlew :apps:api:server:run
+FORECAST_API_KEY=<your-key> kit gradle :apps:api:server:run
 ```
 
 ## Environment Variables
@@ -48,12 +49,15 @@ FORECAST_API_KEY=<your-key> ./gradlew :apps:api:server:run
 
 ## Docker
 
-Build and run via the wrapper:
+Build and run through kit:
 
 ```shell
-./sigo api:server docker build
-./sigo api:server docker run
+kit build server
+kit server docker
 ```
+
+The build needs kit installed in `.kit/` (`kit init`): Gradle resolves kit's plugins from
+`.kit/node_modules`, which is part of the Docker build context.
 
 Or directly:
 
@@ -73,7 +77,7 @@ The Dockerfile uses a multi-stage build:
 To deploy, push the image to a container registry:
 
 ```shell
-./sigo api:server docker build --tag sigo-api
+kit build server
 docker tag sigo-api registry.example.com/sigo-api:latest
 docker push registry.example.com/sigo-api:latest
 ```
@@ -103,7 +107,7 @@ distribution with a startup script. Requires JVM 21+ on the host.
 Build the distribution:
 
 ```shell
-./sigo api:server build
+kit gradle :apps:api:server:installDist
 ```
 
 This outputs to `apps/api/server/build/install/server/`. The directory contains a `bin/server`
@@ -112,13 +116,13 @@ script and a `lib/` folder with all required JARs.
 Run the built distribution:
 
 ```shell
-./sigo api:server run
+kit server run
 ```
 
 Override the port:
 
 ```shell
-./sigo api:server run --port 9090
+kit server run --port 9090
 ```
 
 If the distribution has not been built yet, `run` will build it automatically.
@@ -131,10 +135,10 @@ FORECAST_API_KEY=<your-key> apps/api/server/build/install/server/bin/server
 
 To deploy the standalone distribution to a remote host, copy the entire `build/install/server/`
 directory and run `bin/server`. Set environment variables (`FORECAST_API_KEY`, `PORT`, etc.) as
-needed on the host. A clean build with `--clean` ensures no stale artifacts:
+needed on the host. A clean build ensures no stale artifacts:
 
 ```shell
-./sigo api:server build --clean
+kit gradle :apps:api:server:clean :apps:api:server:installDist
 ```
 
 ## Logging

@@ -2,16 +2,8 @@
 
 Located in the [`./apps/api/worker`](../../apps/api/worker) directory.
 
-First you need to initialize the worker module:
-
-```shell
-./sigo init api:worker
-```
-
-This will:
-
-- Check if `npm` is available
-- Install the node dependencies in `apps/api/worker`
+The worker is the `worker` target in `.kit/kit.config.ts`. `kit init` installs its node
+dependencies (pnpm); the kit commands below also install them when they are missing.
 
 ### Deploying
 
@@ -20,17 +12,17 @@ Before deploying to your Cloudflare account:
 1. Update [`wrangler.json`](../../apps/api/worker/wrangler.json) with your domain routes
     - **Note:** If your domain's DNS nameservers are **not** Cloudflare, you'll need to set up the
       worker with your domain separately
-2. Log in to Wrangler: `wrangler login` (or `./sigo api:worker wrangler login` if you don't have it
-   installed globally)
-3. Set the `FORECAST_API_KEY` secret: `./sigo api:worker secret set`
+2. Log in to Wrangler: `kit wrangler worker login`
+3. Set the `FORECAST_API_KEY` secret: put it in `.env`, then `kit env push --target worker`
+   (`kit env check --workers worker` checks the deployed worker has it)
 
 Deploy:
 
 ```shell
-./sigo api:worker deploy
+kit deploy worker
 ```
 
-This clean-builds the project and deploys the `apps/api/worker` module to Cloudflare.
+This builds the project (`kit build worker`) and deploys the `apps/api/worker` module to Cloudflare.
 
 The API will be available at:
 
@@ -44,28 +36,24 @@ missing. See [JVM Server API - Required Headers](server.md#required-headers) for
 Start the dev server with file watching:
 
 ```shell
-./sigo api:worker dev
+kit dev worker
 ```
 
-Gradle re-compiles on source changes and Wrangler picks them up automatically.
+This renders `.dev.vars` from `.env` (`kit env sync`) first. Gradle re-compiles on source changes and Wrangler picks them up automatically.
 
 **Note:** You might see a Wrangler error about missing files on first start. Wait for the initial
 build to finish.
 
-### Deploying
-
-```shell
-./sigo api:worker deploy
-```
+### Environments
 
 Deploy to staging or dev with `--env`:
 
 ```shell
 # Deploy to staging
-./sigo api:worker deploy --env staging
+kit deploy worker --env staging
 
 # Deploy to dev
-./sigo api:worker deploy --env dev
+kit deploy worker --env dev
 ```
 
 The worker will be available at `https://api.shouldigooutside.now` (or `dev`/
@@ -73,18 +61,19 @@ The worker will be available at `https://api.shouldigooutside.now` (or `dev`/
 
 ### Releasing
 
-For versioned releases (bump, tag, build, deploy), use the release command instead:
+For versioned releases (bump, build, deploy, tag), use the release commands instead:
 
 ```shell
-./sigo release:api --semver patch
+kit version bump patch --platform api
+kit release api
 ```
 
 See [API Release Guide](release.md) for the full workflow.
 
 ### Misc
 
-Wrangler is installed to `apps/api/worker/node_modules`. Run it via the wrapper:
+Wrangler is installed to `apps/api/worker/node_modules`. Run it through kit:
 
 ```shell
-./sigo api:worker wrangler <command>
+kit wrangler worker <command>
 ```

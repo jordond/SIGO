@@ -158,7 +158,7 @@ Notable cross-layer dependencies:
 
 **core/model** - Data classes and serialization. This is the leaf module with no project
 dependencies. All other modules depend on it. Also holds BuildKonfig-generated config values (API
-keys, backend URL, feature flags) injected at compile time from `app-env.properties`.
+keys, backend URL, feature flags) injected at compile time from `app-env.properties` (rendered from `.env`).
 
 **core/domain** - Business logic interfaces and use cases. Defines `ApiTokenProvider`,
 `ForecastRepository`, geolocation interfaces, and the `StateHolder` pattern used for state
@@ -268,7 +268,8 @@ without repeating boilerplate.
 
 ## Configuration
 
-Compile-time configuration is managed through `app-env.properties` at the project root:
+Compile-time configuration is managed through `.env` at the project root; `kit env sync` renders it
+into `app-env.properties`, which Gradle reads:
 
 | Property                   | Purpose                                                                                |
 |----------------------------|----------------------------------------------------------------------------------------|
@@ -288,7 +289,7 @@ See [docs/api/server.md](api/server.md) and [docs/api/cloudflare.md](api/cloudfl
 The marketing landing page at [shouldigooutside.now](https://shouldigooutside.now) lives in
 `website/`. It is an Astro static site deployed to Cloudflare Workers. It is independent of the
 Kotlin Multiplatform build — it has its own `package.json` and is deployed separately via
-`./sigo release:website`. See [docs/website.md](website.md) for details.
+`kit deploy website`. See [docs/website.md](website.md) for details.
 
-For project setup, see the [root README](../README.MD). For the `./sigo` CLI wrapper,
+For project setup, see the [root README](../README.MD). For the `kit` commands,
 see [docs/scripts.md](scripts.md).

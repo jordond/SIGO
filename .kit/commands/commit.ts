@@ -1,4 +1,3 @@
-// `kit commit`, was `./sigo commit`
 import { defineCommand, kitArgv, requireProject, runOrThrow } from '@jordond/kit'
 
 export default defineCommand({

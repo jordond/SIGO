@@ -1,4 +1,3 @@
-// `kit hooks`, was scripts/init-hooks.sh
 import { defineCommand, requireProject } from '@jordond/kit'
 
 export default defineCommand({

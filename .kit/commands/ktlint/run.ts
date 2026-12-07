@@ -1,4 +1,3 @@
-// `kit ktlint run`, was scripts/ktlint.sh. `kit lint` and `kit format` run this through `workspace`.
 import { defineCommand, ExitCode, KitError, requireProject, run } from '@jordond/kit'
 
 const ALL = ['**/*.kt', '**/*.kts', '!**/build/**', '!**/generated/**']

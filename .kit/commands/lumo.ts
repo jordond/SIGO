@@ -1,4 +1,3 @@
-// `kit lumo <component>`, was `./sigo add`
 import { defineCommand, KitError, ExitCode, requireProject, runOrThrow } from '@jordond/kit'
 
 export default defineCommand({
