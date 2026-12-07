@@ -82,13 +82,17 @@ internal class HomeModel(
     private fun Throwable?.handleForecastError() {
         if (this == null) return
         val message = when (this) {
-            is LocationResult.Failed -> when (this) {
-                is LocationResult.Error -> Res.string.location_geolocation_error
-                is LocationResult.NotAllowed -> Res.string.location_geolocation_not_allowed
-                is LocationResult.NotFound -> Res.string.location_geolocation_not_found
-                is LocationResult.NotSupported -> Res.string.location_geolocation_not_supported
+            is LocationResult.Failed -> {
+                when (this) {
+                    is LocationResult.Error -> Res.string.location_geolocation_error
+                    is LocationResult.NotAllowed -> Res.string.location_geolocation_not_allowed
+                    is LocationResult.NotFound -> Res.string.location_geolocation_not_found
+                    is LocationResult.NotSupported -> Res.string.location_geolocation_not_supported
+                }
             }
-            else -> Res.string.forecast_error_generic
+            else -> {
+                Res.string.forecast_error_generic
+            }
         }
 
         logger.e(this) { "Error getting forecast" }

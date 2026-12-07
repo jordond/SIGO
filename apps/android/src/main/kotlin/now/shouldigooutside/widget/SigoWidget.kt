@@ -61,22 +61,28 @@ class SigoWidget :
                     .clickable(actionStartActivity<MainActivity>()),
             ) {
                 when {
-                    isRow -> RowWidgetContent(
-                        data = widgetData,
-                        strings = strings,
-                        isDark = isDark,
-                        wide = isWide,
-                    )
-                    isWide -> MediumWidgetContent(
-                        data = widgetData,
-                        strings = strings,
-                        isDark = isDark,
-                    )
-                    else -> SmallWidgetContent(
-                        data = widgetData,
-                        strings = strings,
-                        isDark = isDark,
-                    )
+                    isRow -> {
+                        RowWidgetContent(
+                            data = widgetData,
+                            strings = strings,
+                            isDark = isDark,
+                            wide = isWide,
+                        )
+                    }
+                    isWide -> {
+                        MediumWidgetContent(
+                            data = widgetData,
+                            strings = strings,
+                            isDark = isDark,
+                        )
+                    }
+                    else -> {
+                        SmallWidgetContent(
+                            data = widgetData,
+                            strings = strings,
+                            isDark = isDark,
+                        )
+                    }
                 }
             }
         }

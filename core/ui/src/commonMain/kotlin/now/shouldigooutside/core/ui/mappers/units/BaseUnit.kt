@@ -51,24 +51,32 @@ public fun BaseUnit.rememberTitle(): String {
 
 public fun BaseUnit.unitResource(): StringResource =
     when (this) {
-        is PrecipitationUnit -> when (this) {
-            PrecipitationUnit.Millimeter -> Res.string.unit_precipitation_mm
-            PrecipitationUnit.Inch -> Res.string.unit_precipitation_inch
+        is PrecipitationUnit -> {
+            when (this) {
+                PrecipitationUnit.Millimeter -> Res.string.unit_precipitation_mm
+                PrecipitationUnit.Inch -> Res.string.unit_precipitation_inch
+            }
         }
-        is PressureUnit -> when (this) {
-            PressureUnit.HectoPascal -> Res.string.unit_pressure_hecto_pascal
-            PressureUnit.InchMercury -> Res.string.unit_pressure_inch_mercury
+        is PressureUnit -> {
+            when (this) {
+                PressureUnit.HectoPascal -> Res.string.unit_pressure_hecto_pascal
+                PressureUnit.InchMercury -> Res.string.unit_pressure_inch_mercury
+            }
         }
-        is TemperatureUnit -> when (this) {
-            TemperatureUnit.Kelvin -> Res.string.unit_temperature_kelvin
-            TemperatureUnit.Celsius -> Res.string.unit_temperature_celsius
-            TemperatureUnit.Fahrenheit -> Res.string.unit_temperature_fahrenheit
+        is TemperatureUnit -> {
+            when (this) {
+                TemperatureUnit.Kelvin -> Res.string.unit_temperature_kelvin
+                TemperatureUnit.Celsius -> Res.string.unit_temperature_celsius
+                TemperatureUnit.Fahrenheit -> Res.string.unit_temperature_fahrenheit
+            }
         }
-        is WindSpeedUnit -> when (this) {
-            WindSpeedUnit.MeterPerSecond -> Res.string.unit_wind_ms
-            WindSpeedUnit.KilometerPerHour -> Res.string.unit_wind_kph
-            WindSpeedUnit.MilePerHour -> Res.string.unit_wind_mph
-            WindSpeedUnit.Knot -> Res.string.unit_wind_knots
+        is WindSpeedUnit -> {
+            when (this) {
+                WindSpeedUnit.MeterPerSecond -> Res.string.unit_wind_ms
+                WindSpeedUnit.KilometerPerHour -> Res.string.unit_wind_kph
+                WindSpeedUnit.MilePerHour -> Res.string.unit_wind_mph
+                WindSpeedUnit.Knot -> Res.string.unit_wind_knots
+            }
         }
     }
 

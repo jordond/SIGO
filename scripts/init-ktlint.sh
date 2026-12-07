@@ -17,16 +17,16 @@ SCRIPT_DIR="$ROOT/scripts"
 #######################
 ####   CHANGE ME   ####
 
-REPO="pinterest/ktlint"
-DOWNLOAD_URL="https://github.com/pinterest/ktlint/releases/download"
+REPO="ktlint/ktlint"
+DOWNLOAD_URL="https://github.com/ktlint/ktlint/releases/download"
 
 # Specify a version of ktlint.sh to install, use 'latest' to fetch latest version
 # latest - Fetch the latest version from github
-# 1.3.1 - Fetch specific version from github
+# 2.0.0 - Fetch specific version from github
 KTLINT_VERSION="latest"
 
 # Default version to use in CI if `--version` is not used
-CI_KTLINT_VERSION="1.5.0"
+CI_KTLINT_VERSION="2.0.0"
 
 # ktlint.sh helper script path
 KTLINT_SCRIPT="$SCRIPT_DIR/ktlint.sh"

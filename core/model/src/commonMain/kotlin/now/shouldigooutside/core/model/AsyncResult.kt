@@ -37,13 +37,19 @@ public fun <T> Result<T>.toAsyncResult(): AsyncResult<T> =
 
 public fun <T, R> AsyncResult<T>.mapSuccess(transform: (T) -> R): AsyncResult<R> =
     when (this) {
-        is Loading -> Loading
-        is Error -> Error(error)
-        is Success -> try {
-            Success(transform(data))
-        } catch (cause: Throwable) {
-            if (cause is CancellationException) throw cause
-            Error(cause)
+        is Loading -> {
+            Loading
+        }
+        is Error -> {
+            Error(error)
+        }
+        is Success -> {
+            try {
+                Success(transform(data))
+            } catch (cause: Throwable) {
+                if (cause is CancellationException) throw cause
+                Error(cause)
+            }
         }
     }
 

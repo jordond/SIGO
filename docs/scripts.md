@@ -49,7 +49,7 @@ Copies `app-env.sample.properties` to `app-env.properties` and prompts for `FORE
 
 ### `./sigo init ktlint` (aliases: `lint`, `k`)
 
-Installs the [ktlint](https://github.com/pinterest/ktlint) binary to `.app/ktlint`.
+Installs the [ktlint](https://github.com/ktlint/ktlint) binary to `.app/ktlint`.
 
 ```
 ./sigo init ktlint [options]

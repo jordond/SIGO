@@ -36,15 +36,29 @@ internal fun mapActivityEntityToModel(activity: String): Activity = activity.toM
 
 private fun String.toModel(): Activity =
     when (this) {
-        ActivityEntity.General -> Activity.General
-        ActivityEntity.Walking -> Activity.Walking
-        ActivityEntity.Running -> Activity.Running
-        ActivityEntity.Cycling -> Activity.Cycling
-        ActivityEntity.Hiking -> Activity.Hiking
-        ActivityEntity.Swimming -> Activity.Swimming
-        else -> if (startsWith(ActivityEntity.CustomPrefix)) {
-            Activity.Custom(name = removePrefix(ActivityEntity.CustomPrefix))
-        } else {
-            error("Unknown activity type: $this")
+        ActivityEntity.General -> {
+            Activity.General
+        }
+        ActivityEntity.Walking -> {
+            Activity.Walking
+        }
+        ActivityEntity.Running -> {
+            Activity.Running
+        }
+        ActivityEntity.Cycling -> {
+            Activity.Cycling
+        }
+        ActivityEntity.Hiking -> {
+            Activity.Hiking
+        }
+        ActivityEntity.Swimming -> {
+            Activity.Swimming
+        }
+        else -> {
+            if (startsWith(ActivityEntity.CustomPrefix)) {
+                Activity.Custom(name = removePrefix(ActivityEntity.CustomPrefix))
+            } else {
+                error("Unknown activity type: $this")
+            }
         }
     }
