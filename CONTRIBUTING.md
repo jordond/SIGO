@@ -70,9 +70,9 @@ kit hooks             # install the pre-commit hook (Spotless)
 
 | Target             | Command                                     |
 |--------------------|---------------------------------------------|
-| Android (debug)    | `kit gradle :apps:android:assembleDebug`    |
-| iOS                | `kit xcode` (opens the Xcode project)       |
-| Desktop            | `kit gradle :apps:desktop:run`              |
+| Android            | `kit app run android`                       |
+| iOS                | `kit app run ios`, or `kit xcode` for Xcode |
+| Desktop            | `kit dev app`                               |
 | CLI                | `kit cli`                                   |
 | API server (local) | `kit dev server`                            |
 | Cloudflare Worker  | `kit dev worker`                            |

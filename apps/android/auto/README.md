@@ -24,7 +24,7 @@ Highlights:
    the Android SDK).
 2. On the phone: enable Developer Options, open Android Auto settings, tap the version 10 times to
    enable Developer Settings, then enable "Unknown sources".
-3. Install a debug build: `kit gradle :apps:android:installDebug`.
+3. Install a debug build: `kit app install android`.
 4. Connect the phone over USB and start DHU.
 5. Open Android Auto on the head unit and tap the SIGO icon under the Weather category.
 

@@ -59,7 +59,7 @@ jobs:
 
       - name: Build
         if: matrix.build-mode == 'manual'
-        run: kit gradle compileDebugKotlin
+        run: kit build app
 
       - name: Perform CodeQL Analysis
         uses: github/codeql-action/analyze@v4

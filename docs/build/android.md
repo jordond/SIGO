@@ -61,7 +61,9 @@ See [Cloudflare Worker](../api/cloudflare.md) for deploying your own backend.
 No signing config needed. Build with:
 
 ```shell
-kit gradle :apps:android:assembleDebug
+kit app build android     # build only
+kit app install android   # build and install on a device or emulator
+kit app run android       # build, install and launch
 ```
 
 The APK is written to:

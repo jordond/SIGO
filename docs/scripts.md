@@ -85,8 +85,15 @@ Uses `--no-verify` since the lint already ran.
 | `kit gradle <args>`        | Runs `./gradlew` with any arguments                                 |
 | `kit test app`             | `./gradlew jvmTest`                                                 |
 | `kit build app`            | `./gradlew compileDebugKotlin`                                      |
+| `kit dev app`              | Runs the desktop app (`./gradlew :apps:desktop:run`)                |
+| `kit app run <android\|ios>` | Builds, installs and launches the debug app on a device, emulator or simulator |
+| `kit app install <android\|ios>` | Builds and installs without launching (`--no-build`, `--file <apk>`) |
+| `kit app build <android\|ios>` | Builds the debug app and prints the artifact path              |
+| `kit app uninstall` / `kit app clear` | Removes the app, or wipes its data, on a device          |
+| `kit device list` / `kit device boot` | Lists or boots simulators, emulators and devices         |
 | `kit lumo <component>`     | Adds a Lumo UI component                                            |
 | `kit xcode`                | Opens the Xcode project                                             |
+| `kit clean`                | Removes build output                                                |
 | `kit cli [args]`           | Builds `:apps:cli:installDist` and runs the SIGO CLI with the arguments |
 
 ### API server (JVM)
@@ -109,6 +116,7 @@ Uses `--no-verify` since the lint already ran.
 | `kit deploy worker [--env <env>]`    | Builds, then deploys to production, or to `staging` / `dev`      |
 | `kit wrangler worker <args>`         | Pass-through to the Wrangler CLI in the worker's directory       |
 | `kit logs worker`                    | Tails the deployed worker's logs                                 |
+| `kit open worker`                    | Opens the worker's Cloudflare dashboard page                     |
 | `kit deps`                           | Lists or updates npm dependencies (Wrangler included)            |
 
 `kit dev worker` starts two processes: a Gradle continuous build watching for Kotlin/JS changes, and
@@ -119,6 +127,7 @@ the Wrangler dev server. Both stop on `Ctrl+C`. It waits up to 60s for the initi
 | Command                             | Does                                            |
 |-------------------------------------|-------------------------------------------------|
 | `kit dev website`                   | Starts the Astro dev server                     |
+| `kit preview website`               | Builds and serves the site locally via Wrangler |
 | `kit build website`                 | Builds the site                                 |
 | `kit deploy website`                | Builds and deploys to production                |
 | `kit deploy website --env staging`  | Builds and deploys to staging                   |
