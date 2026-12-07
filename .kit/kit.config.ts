@@ -1,6 +1,6 @@
 import { defineConfig } from '@jordond/kit'
 
-const ktlint = ".app/ktlint --relative --reporter=plain '**/*.kt' '**/*.kts' '!**/build/**' '!**/generated/**'"
+const ktlint = '.kit/node_modules/.bin/kit ktlint run'
 
 export default defineConfig({
   name: 'sigo',
@@ -13,7 +13,17 @@ export default defineConfig({
     app: {
       kind: 'gradle',
       dir: '.',
-      paths: ['apps/android', 'apps/ios', 'apps/desktop', 'apps/cli', 'core', 'feature', 'test', 'buildLogic', 'gradle'],
+      paths: [
+        'apps/android',
+        'apps/ios',
+        'apps/desktop',
+        'apps/cli',
+        'core',
+        'feature',
+        'test',
+        'buildLogic',
+        'gradle',
+      ],
       lint: false,
       format: false,
       test: 'jvmTest',
@@ -31,6 +41,7 @@ export default defineConfig({
       dir: 'apps/api/worker',
       envs: ['staging', 'dev'],
       paths: ['core', 'buildLogic', 'gradle'],
+      dev: { before: ['env sync'], run: '../../../.kit/node_modules/.bin/kit worker watch' },
       deploy: { before: ['build worker'] },
       build: [
         '../../../gradlew -p ../../.. :apps:api:worker:compileProductionExecutableKotlinJs',
@@ -41,7 +52,7 @@ export default defineConfig({
   },
   workspace: {
     lint: ktlint,
-    format: [`${ktlint} -F`, 'shfmt -w -i 4 scripts/'],
+    format: `${ktlint} -F`,
   },
   env: {
     outputs: {
