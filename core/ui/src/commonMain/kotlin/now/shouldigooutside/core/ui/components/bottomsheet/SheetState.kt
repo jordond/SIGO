@@ -64,11 +64,17 @@ public class SheetState internal constructor(
         get() = drawerState.targetValue
 
     /**
-     * Whether the sheet is anywhere other than fully hidden: true from the moment it starts
-     * opening until it has finished hiding.
+     * Whether a sheet using this state is in composition and anywhere other than fully hidden
+     * and at rest: true from the moment it starts opening until it has finished hiding, also
+     * when it is hidden again before it finished opening.
      */
     public val isVisible: Boolean
-        get() = currentValue != SheetValue.Hidden || targetValue != SheetValue.Hidden
+        get() = isAttached &&
+            (
+                currentValue != SheetValue.Hidden ||
+                    targetValue != SheetValue.Hidden ||
+                    !drawerState.isIdle
+            )
 
     /** Whether the drawer has anything to show: [isVisible], or a panel still on its way out. */
     internal val isPresented: Boolean
@@ -133,25 +139,15 @@ public class SheetState internal constructor(
      */
     internal suspend fun reportDismissals(onDismissed: () -> Unit) {
         var opened = false
-        snapshotFlow {
-            when {
-                isVisible -> DismissPhase.Open
-                drawerState.isIdle -> DismissPhase.Hidden
-                else -> DismissPhase.Closing
-            }
-        }.distinctUntilChanged().collect { phase ->
-            when (phase) {
-                DismissPhase.Open -> opened = true
-                DismissPhase.Closing -> Unit
-                DismissPhase.Hidden -> if (opened) {
-                    opened = false
-                    onDismissed()
-                }
+        snapshotFlow { isVisible }.distinctUntilChanged().collect { visible ->
+            if (visible) {
+                opened = true
+            } else if (opened) {
+                opened = false
+                onDismissed()
             }
         }
     }
-
-    private enum class DismissPhase { Open, Closing, Hidden }
 }
 
 public enum class SheetValue {
