@@ -32,6 +32,7 @@ backend/lib
 fastlane_service_account.json
 fastlane_appstore_connect_key.p8
 
+.env
 app-env.properties
 
 apps/ios/Podfile.lock

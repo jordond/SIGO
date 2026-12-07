@@ -31,6 +31,7 @@ export default defineConfig({
       dir: 'apps/api/worker',
       envs: ['staging', 'dev'],
       paths: ['core', 'buildLogic', 'gradle'],
+      deploy: { before: ['build worker'] },
       build: [
         '../../../gradlew -p ../../.. :apps:api:worker:compileProductionExecutableKotlinJs',
         'pnpm exec wrangler deploy --dry-run --outdir dist',
@@ -41,6 +42,15 @@ export default defineConfig({
   workspace: {
     lint: ktlint,
     format: [`${ktlint} -F`, 'shfmt -w -i 4 scripts/'],
+  },
+  env: {
+    outputs: {
+      'app-env.properties': {
+        pick: ['USE_DIRECT_API', 'ENABLE_INTERNAL_SETTINGS', 'APP_BACKEND_URL', 'FORECAST_API_KEY'],
+      },
+      'apps/api/worker/.dev.vars': { pick: ['FORECAST_API_KEY'] },
+    },
+    workerSecrets: { worker: ['FORECAST_API_KEY'] },
   },
   app: {
     ios: { bundleId: 'now.shouldigooutside', project: 'apps/ios/iosApp.xcodeproj', scheme: 'iosApp' },
