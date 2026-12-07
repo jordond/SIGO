@@ -32,27 +32,25 @@ const steps = [
       <div class="connector" aria-hidden="true"></div>
 
       <div class="steps-grid">
-        {
-          steps.map((step, i) => (
-            <article
-              class={`step-card reveal reveal-delay-${i + 1}`}
-              style={`--card-rotate: ${step.rotate};`}
+        {steps.map((step, i) => (
+          <article
+            class={`step-card reveal reveal-delay-${i + 1}`}
+            style={`--card-rotate: ${step.rotate};`}
+          >
+            <div
+              class="badge"
+              style={`--badge-bg: ${step.badgeColor};`}
+              aria-label={`Step ${step.number}`}
             >
-              <div
-                class="badge"
-                style={`--badge-bg: ${step.badgeColor};`}
-                aria-label={`Step ${step.number}`}
-              >
-                {step.number}
-              </div>
+              {step.number}
+            </div>
 
-              <div class="step-body">
-                <h3 class="step-title">{step.title}</h3>
-                <p class="step-desc">{step.desc}</p>
-              </div>
-            </article>
-          ))
-        }
+            <div class="step-body">
+              <h3 class="step-title">{step.title}</h3>
+              <p class="step-desc">{step.desc}</p>
+            </div>
+          </article>
+        ))}
       </div>
     </div>
   </div>
