@@ -158,6 +158,16 @@ public class SheetState internal constructor(
         moveTo(SheetValue.Hidden)
     }
 
+    /**
+     * Back on a sheet that has not finished opening, see [SheetOpeningBackHandler]. Same as [hide],
+     * except that [confirmValueChange] is also asked when the panel was never on screen, where
+     * [hide] resets the sheet without asking: this is the user leaving, not the caller.
+     */
+    internal suspend fun navigateBack() {
+        if (!isShown && !confirmValueChange(SheetValue.Hidden)) return
+        hide()
+    }
+
     private suspend fun moveTo(value: SheetValue) {
         if (!isAttached) return
         if (value == SheetValue.Hidden && !isShown) {

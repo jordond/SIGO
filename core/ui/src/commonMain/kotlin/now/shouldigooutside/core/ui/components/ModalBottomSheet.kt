@@ -27,6 +27,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -41,10 +42,12 @@ import com.composeunstyled.Overlay
 import com.composeunstyled.Panel
 import com.composeunstyled.UnstyledDrawer
 import com.composeunstyled.Viewport
+import kotlinx.coroutines.launch
 import now.shouldigooutside.core.ui.AppTheme
 import now.shouldigooutside.core.ui.LocalContainerColor
 import now.shouldigooutside.core.ui.LocalContentColor
 import now.shouldigooutside.core.ui.components.bottomsheet.SheetAnimationSpec
+import now.shouldigooutside.core.ui.components.bottomsheet.SheetOpeningBackHandler
 import now.shouldigooutside.core.ui.components.bottomsheet.SheetState
 import now.shouldigooutside.core.ui.components.bottomsheet.SheetValue
 import now.shouldigooutside.core.ui.components.bottomsheet.rememberModalBottomSheetState
@@ -137,6 +140,11 @@ private fun DrawerScope.SheetViewport(
     val shape = BottomSheetDefaults.ModalBottomSheetShape
     val contentWindowInsets = BottomSheetDefaults.parent.windowInsets
     val ime = WindowInsets.ime
+    val scope = rememberCoroutineScope()
+
+    SheetOpeningBackHandler(enabled = sheetState.currentValue == SheetValue.Hidden) {
+        scope.launch { sheetState.navigateBack() }
+    }
 
     // The sheet is its own window, nothing resizes it for the keyboard, so the viewport stops
     // above the IME. The inset is then consumed so the content does not pad for it twice.

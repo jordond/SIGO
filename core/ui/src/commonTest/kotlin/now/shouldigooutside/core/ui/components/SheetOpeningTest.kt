@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -18,6 +19,8 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 import now.shouldigooutside.core.ui.AppTheme
 import now.shouldigooutside.core.ui.components.bottomsheet.SheetState
 import now.shouldigooutside.core.ui.components.bottomsheet.SheetValue
@@ -34,18 +37,21 @@ class SheetOpeningTest {
         var visible by mutableStateOf(true)
         var dismissals = 0
         lateinit var state: SheetState
+        lateinit var scope: CoroutineScope
     }
 
     /** Opens a sheet with the clock paused, so a test acts on a chosen frame of the opening. */
     private fun ComposeUiTest.openPaused(
         opening: Opening,
         startVisible: Boolean = true,
+        confirmValueChange: (SheetValue) -> Boolean = { true },
     ) {
         opening.visible = startVisible
         mainClock.autoAdvance = false
         setContent {
             AppTheme(isDarkTheme = false) {
-                opening.state = rememberModalBottomSheetState()
+                opening.state = rememberModalBottomSheetState(confirmValueChange = confirmValueChange)
+                opening.scope = rememberCoroutineScope()
                 Box(Modifier.fillMaxSize().testTag("screen"))
                 ModalBottomSheet(
                     sheetState = opening.state,
@@ -170,6 +176,44 @@ class SheetOpeningTest {
                 if (onAllNodesWithTag("handle").fetchSemanticsNodes().isNotEmpty()) {
                     onNodeWithTag("handle").performTouchInput { click(center) }
                 }
+            }
+        }
+    }
+
+    // What Back does while the sheet is opening on Android 14 and later, where the drawer's own
+    // callback swallows it. Unlike a tap it is never dropped.
+    @Test
+    fun backOnAnyFrameOfTheOpeningCloses() {
+        for (frame in 0..10) {
+            runComposeUiTest {
+                val opening = Opening()
+                openPaused(opening)
+                repeat(frame) { mainClock.advanceTimeByFrame() }
+                val case = "back on frame $frame"
+                assertEquals(SheetValue.Hidden, opening.state.currentValue, "$case: still opening")
+                opening.scope.launch { opening.state.navigateBack() }
+                finish()
+                assertEquals(1, opening.dismissals, case)
+                assertEquals(SheetValue.Hidden, opening.state.currentValue, case)
+                assertFalse(opening.state.isVisible, case)
+                assertEquals(0, sheetBodies(), case)
+            }
+        }
+    }
+
+    @Test
+    fun backDuringOpeningIsRefusedWhenTheCallerVetoesHiding() {
+        for (frame in 0..10) {
+            runComposeUiTest {
+                val opening = Opening()
+                openPaused(opening, confirmValueChange = { it != SheetValue.Hidden })
+                repeat(frame) { mainClock.advanceTimeByFrame() }
+                opening.scope.launch { opening.state.navigateBack() }
+                finish()
+                val case = "back on frame $frame"
+                assertEquals(0, opening.dismissals, case)
+                assertEquals(SheetValue.Expanded, opening.state.currentValue, case)
+                assertEquals(1, sheetBodies(), case)
             }
         }
     }
