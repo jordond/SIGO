@@ -29,7 +29,7 @@ jobs:
           fetch-depth: 0
 
       - name: Setup kit
-        uses: jordond/kit/.github/actions/setup@e7d8d4fe91e7df63d1ec40d02f47448eae6e8bc2 # v0.26.0
+        uses: jordond/kit/.github/actions/setup@ca4f49a0c029ff85d04a25b464814f33dce9b091 # v0.27.0
         with:
           java: 25
 
@@ -50,7 +50,7 @@ jobs:
           fetch-depth: 0
 
       - name: Setup kit
-        uses: jordond/kit/.github/actions/setup@e7d8d4fe91e7df63d1ec40d02f47448eae6e8bc2 # v0.26.0
+        uses: jordond/kit/.github/actions/setup@ca4f49a0c029ff85d04a25b464814f33dce9b091 # v0.27.0
         with:
           java: 25
 
@@ -72,7 +72,7 @@ jobs:
           fetch-depth: 0
 
       - name: Setup kit
-        uses: jordond/kit/.github/actions/setup@e7d8d4fe91e7df63d1ec40d02f47448eae6e8bc2 # v0.26.0
+        uses: jordond/kit/.github/actions/setup@ca4f49a0c029ff85d04a25b464814f33dce9b091 # v0.27.0
         with:
           java: 25
 
@@ -97,7 +97,7 @@ jobs:
           fetch-depth: 0
 
       - name: Setup kit
-        uses: jordond/kit/.github/actions/setup@e7d8d4fe91e7df63d1ec40d02f47448eae6e8bc2 # v0.26.0
+        uses: jordond/kit/.github/actions/setup@ca4f49a0c029ff85d04a25b464814f33dce9b091 # v0.27.0
 
       - name: Copy sample app-env
         run: cp ./.github/ci-app-env.properties ./app-env.properties
@@ -117,7 +117,7 @@ jobs:
           fetch-depth: 0
 
       - name: Setup kit
-        uses: jordond/kit/.github/actions/setup@e7d8d4fe91e7df63d1ec40d02f47448eae6e8bc2 # v0.26.0
+        uses: jordond/kit/.github/actions/setup@ca4f49a0c029ff85d04a25b464814f33dce9b091 # v0.27.0
         with:
           java: 25
 
