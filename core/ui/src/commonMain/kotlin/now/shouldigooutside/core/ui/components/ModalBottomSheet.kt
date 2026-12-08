@@ -32,7 +32,9 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.composeunstyled.DragHandle
@@ -47,7 +49,7 @@ import now.shouldigooutside.core.ui.AppTheme
 import now.shouldigooutside.core.ui.LocalContainerColor
 import now.shouldigooutside.core.ui.LocalContentColor
 import now.shouldigooutside.core.ui.components.bottomsheet.SheetAnimationSpec
-import now.shouldigooutside.core.ui.components.bottomsheet.SheetOpeningBackHandler
+import now.shouldigooutside.core.ui.components.bottomsheet.SheetBackOverride
 import now.shouldigooutside.core.ui.components.bottomsheet.SheetState
 import now.shouldigooutside.core.ui.components.bottomsheet.SheetValue
 import now.shouldigooutside.core.ui.components.bottomsheet.rememberModalBottomSheetState
@@ -142,8 +144,17 @@ private fun DrawerScope.SheetViewport(
     val ime = WindowInsets.ime
     val scope = rememberCoroutineScope()
 
-    SheetOpeningBackHandler(enabled = sheetState.currentValue == SheetValue.Hidden) {
+    SheetBackOverride(enabled = sheetState.currentValue == SheetValue.Hidden) {
         scope.launch { sheetState.navigateBack() }
+    }
+
+    // The drawer's Back callback outranks the keyboard's, so without this Back with the keyboard
+    // up would close the sheet as well. Back closes only the keyboard, as it did before.
+    // https://github.com/composablehorizons/compose-unstyled/issues/624
+    val keyboardController = LocalSoftwareKeyboardController.current
+    val isImeVisible = ime.getBottom(LocalDensity.current) > 0
+    SheetBackOverride(enabled = isImeVisible) {
+        keyboardController?.hide()
     }
 
     // The sheet is its own window, nothing resizes it for the keyboard, so the viewport stops

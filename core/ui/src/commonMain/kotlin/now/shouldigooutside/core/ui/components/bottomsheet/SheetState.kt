@@ -159,7 +159,7 @@ public class SheetState internal constructor(
     }
 
     /**
-     * Back on a sheet that has not finished opening, see [SheetOpeningBackHandler]. Same as [hide],
+     * Back on a sheet that has not finished opening, see [SheetBackOverride]. Same as [hide],
      * except that [confirmValueChange] is also asked when the panel was never on screen, where
      * [hide] resets the sheet without asking: this is the user leaving, not the caller.
      */

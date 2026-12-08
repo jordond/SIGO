@@ -11,7 +11,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.window.DialogWindowProvider
 
 @Composable
-internal actual fun SheetOpeningBackHandler(
+internal actual fun SheetBackOverride(
     enabled: Boolean,
     onBack: () -> Unit,
 ) {
