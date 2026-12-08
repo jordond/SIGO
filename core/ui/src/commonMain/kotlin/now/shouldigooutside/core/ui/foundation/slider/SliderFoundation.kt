@@ -28,7 +28,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.progressSemantics
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
@@ -86,6 +85,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import now.shouldigooutside.core.ui.foundation.IncreaseHorizontalSemanticsBounds
+import now.shouldigooutside.core.ui.foundation.minimumInteractiveComponentSize
 import now.shouldigooutside.core.ui.foundation.slider.SliderFoundationDefaults.SliderRangeTolerance
 import now.shouldigooutside.core.ui.foundation.slider.SliderFoundationDefaults.ThumbHeight
 import now.shouldigooutside.core.ui.foundation.slider.SliderFoundationDefaults.ThumbShape

@@ -9,9 +9,6 @@ import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 @Suppress("DEPRECATION")
 fun Project.composeDependencies(hasAndroid: Boolean) {
     extensions.configure<KotlinMultiplatformExtension> {
-        compilerOptions {
-            optIn.add("androidx.compose.material3.ExperimentalMaterial3Api")
-        }
         sourceSets.commonMain.dependencies {
             implementation(libs.findLibrary("androidx-lifecycle-viewmodel").get())
             implementation(libs.findLibrary("androidx-lifecycle-runtime-compose").get())

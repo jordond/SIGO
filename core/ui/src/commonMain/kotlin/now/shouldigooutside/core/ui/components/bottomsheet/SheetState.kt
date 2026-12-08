@@ -1,333 +1,254 @@
 package now.shouldigooutside.core.ui.components.bottomsheet
 
-import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.FiniteAnimationSpec
-import androidx.compose.animation.core.animate
-import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.geometry.Offset
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.CancellationException
+import com.composeunstyled.DrawerSnapPoint
+import com.composeunstyled.DrawerSnapPoints
+import com.composeunstyled.UnstyledDrawerState
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import now.shouldigooutside.core.ui.AppTheme
-import now.shouldigooutside.core.ui.components.bottomsheet.SheetState.Companion.Saver
-import now.shouldigooutside.core.ui.foundation.AnchoredDraggableState
-import now.shouldigooutside.core.ui.foundation.animateTo
-import now.shouldigooutside.core.ui.foundation.snapTo
-import kotlin.jvm.JvmName
 
 /**
- * State of a sheet composable, such as [BasicModalBottomSheet]
+ * State of a modal bottom sheet, a thin layer over the Compose Unstyled drawer state.
  *
- * Contains states relating to its swipe position as well as animations between state values.
+ * The sheet only has two resting values: [SheetValue.Hidden] and [SheetValue.Expanded].
  *
- * @param skipPartiallyExpanded Whether the partially expanded state, if the sheet is large enough,
- *   should be skipped. If true, the sheet will always expand to the [Expanded] state and move to
- *   the [Hidden] state if available when hiding the sheet, either programmatically or by user
- *   interaction.
- * @param positionalThreshold The positional threshold, in px, to be used when calculating the
- *   target state while a drag is in progress and when settling after the drag ends. This is the
- *   distance from the start of a transition. It will be, depending on the direction of the
- *   interaction, added or subtracted from/to the origin offset. It should always be a positive
- *   value.
- * @param velocityThreshold The velocity threshold (in px per second) that the end velocity has to
- *   exceed in order to animate to the next state, even if the [positionalThreshold] has not been
- *   reached.
- * @param initialValue The initial value of the state.
- * @param confirmValueChange Optional callback invoked to confirm or veto a pending state change.
- * @param skipHiddenState Whether the hidden state should be skipped. If true, the sheet will always
- *   expand to the [Expanded] state and move to the [PartiallyExpanded] if available, either
- *   programmatically or by user interaction.
+ * A state only means something while a sheet using it is in composition. When the last sheet
+ * using it leaves composition the state is reset to [SheetValue.Hidden] (the drawer state behind it
+ * is replaced, so no value change is requested and [confirmValueChange] is not asked), and the next
+ * sheet animates in from the edge. An open sheet is saved across Android activity recreation and
+ * comes back open with the panel in place, not sliding in; see [rememberModalBottomSheetState].
  */
 @Stable
-public class SheetState(
-    internal val skipPartiallyExpanded: Boolean,
-    positionalThreshold: () -> Float,
-    velocityThreshold: () -> Float,
-    initialValue: SheetValue = SheetValue.Hidden,
-    confirmValueChange: (SheetValue) -> Boolean = { true },
-    internal val skipHiddenState: Boolean = false,
+public class SheetState internal constructor(
+    initialValue: SheetValue,
+    confirmValueChange: (SheetValue) -> Boolean,
 ) {
-    init {
-        if (skipPartiallyExpanded) {
-            require(initialValue != SheetValue.PartiallyExpanded) {
-                "The initial value must not be set to PartiallyExpanded if skipPartiallyExpanded " +
-                    "is set to true."
-            }
-        }
-        if (skipHiddenState) {
-            require(initialValue != SheetValue.Hidden) {
-                "The initial value must not be set to Hidden if skipHiddenState is set to true."
-            }
-        }
-    }
+    internal var confirmValueChange: (SheetValue) -> Boolean = confirmValueChange
+
+    private var attachCount: Int by mutableIntStateOf(0)
+
+    /** Set when this state was restored open and no sheet has had its say about it yet. */
+    private var restoredOpen = initialValue == SheetValue.Expanded
 
     /**
-     * The current value of the state.
-     *
-     * If no swipe or animation is in progress, this corresponds to the state the bottom sheet is
-     * currently in. If a swipe or an animation is in progress, this corresponds the state the sheet
-     * was in before the swipe or animation started.
+     * The drawer state behind the sheet. It is replaced, never rewound, whenever the sheet has to
+     * start over: when the last sheet using this state leaves composition, and when a sheet is
+     * hidden before it was ever on screen. The drawer cannot be hidden before a viewport has
+     * measured it, so such a state would never settle.
      */
-    public val currentValue: SheetValue
-        get() = anchoredDraggableState.currentValue
+    internal var drawerState: UnstyledDrawerState<SheetValue> by mutableStateOf(newDrawerState(initialValue))
+        private set
 
-    /**
-     * The target value of the bottom sheet state.
-     *
-     * If a swipe is in progress, this is the value that the sheet would animate to if the swipe
-     * finishes. If an animation is running, this is the target value of that animation. Finally, if
-     * no swipe or animation is in progress, this is the same as the [currentValue].
-     */
-    public val targetValue: SheetValue
-        get() = anchoredDraggableState.targetValue
-
-    /** Whether the modal bottom sheet is visible. */
-    public val isVisible: Boolean
-        get() = anchoredDraggableState.currentValue != SheetValue.Hidden
-
-    /**
-     * Whether an expanding or collapsing sheet animation is currently in progress.
-     *
-     * See [expand], [partialExpand], [show] or [hide] for more information.
-     */
-    public val isAnimationRunning: Boolean
-        get() = anchoredDraggableState.isAnimationRunning
-
-    /**
-     * Require the current offset (in pixels) of the bottom sheet.
-     *
-     * The offset will be initialized during the first measurement phase of the provided sheet
-     * content.
-     *
-     * These are the phases: Composition { -> Effects } -> Layout { Measurement -> Placement } ->
-     * Drawing
-     *
-     * During the first composition, an [IllegalStateException] is thrown. In subsequent
-     * compositions, the offset will be derived from the anchors of the previous pass. Always prefer
-     * accessing the offset from a LaunchedEffect as it will be scheduled to be executed the next
-     * frame, after layout.
-     *
-     * @throws IllegalStateException If the offset has not been initialized yet
-     */
-    public fun requireOffset(): Float = anchoredDraggableState.requireOffset()
-
-    /**
-     * Calculate the progress of the bottom sheet's expansion state.
-     * Returns a float value between 0 (hidden) and 1 (fully expanded).
-     *
-     * The progress calculation relies on the sheet's offset, which is initialized
-     * during the first measurement phase of the provided sheet content.
-     *
-     * Note that during the first composition, the offset may not be initialized yet.
-     * In such cases, this function will return 0f as a fallback value.
-     *
-     * For real-time progress tracking, this should be called within a LaunchedEffect or
-     * similar composition-aware context to ensure proper updates during sheet animation
-     * and user interaction.
-     *
-     * @return Float value between 0 and 1, where:
-     *         0f = Sheet is fully hidden
-     *         1f = Sheet is fully expanded
-     *         Values between 0-1 represent partial expansion states
-     * @throws IllegalStateException if called before the sheet has been measured (caught internally)
-     */
-    public fun calculateSheetProgress(): Float {
-        try {
-            val offset = requireOffset()
-            val anchors = anchoredDraggableState.anchors
-            val maxOffset = anchors.maxAnchor()
-            val minOffset = anchors.minAnchor()
-
-            return if (maxOffset == minOffset) {
-                1f
-            } else {
-                (1f - (offset - minOffset) / (maxOffset - minOffset))
-                    .coerceIn(0f, 1f)
-            }
-        } catch (e: Exception) {
-            return 0f
-        }
-    }
-
-    /** Whether the sheet has an expanded state defined. */
-    public val hasExpandedState: Boolean
-        get() = anchoredDraggableState.anchors.hasAnchorFor(SheetValue.Expanded)
-
-    /** Whether the modal bottom sheet has a partially expanded state defined. */
-    public val hasPartiallyExpandedState: Boolean
-        get() = anchoredDraggableState.anchors.hasAnchorFor(SheetValue.PartiallyExpanded)
-
-    /**
-     * Fully expand the bottom sheet with animation and suspend until it is fully expanded or
-     * animation has been cancelled.
-     * *
-     *
-     * @throws [CancellationException] if the animation is interrupted
-     */
-    public suspend fun expand() {
-        anchoredDraggableState.animateTo(SheetValue.Expanded)
-    }
-
-    /**
-     * Animate the bottom sheet and suspend until it is partially expanded or animation has been
-     * canceled.
-     *
-     * @throws [CancellationException] if the animation is interrupted
-     * @throws [IllegalStateException] if [skipPartiallyExpanded] is set to true
-     */
-    public suspend fun partialExpand() {
-        check(!skipPartiallyExpanded) {
-            "Attempted to animate to partial expanded when skipPartiallyExpanded was enabled. Set" +
-                " skipPartiallyExpanded to false to use this function."
-        }
-        animateTo(SheetValue.PartiallyExpanded, showMotionSpec)
-    }
-
-    /**
-     * Expand the bottom sheet with animation and suspend until it is [PartiallyExpanded] if defined
-     * else [Expanded].
-     *
-     * @throws [CancellationException] if the animation is interrupted
-     */
-    public suspend fun show() {
-        val targetValue =
-            when {
-                hasPartiallyExpandedState -> SheetValue.PartiallyExpanded
-                else -> SheetValue.Expanded
-            }
-        animateTo(targetValue, showMotionSpec)
-    }
-
-    /**
-     * Hide the bottom sheet with animation and suspend until it is fully hidden or animation has
-     * been canceled.
-     *
-     * @throws [CancellationException] if the animation is interrupted
-     */
-    public suspend fun hide() {
-        check(!skipHiddenState) {
-            "Attempted to animate to hidden when skipHiddenState was enabled. Set skipHiddenState" +
-                " to false to use this function."
-        }
-        animateTo(SheetValue.Hidden, hideMotionSpec)
-    }
-
-    /**
-     * Animate to a [targetValue]. If the [targetValue] is not in the set of anchors, the
-     * [currentValue] will be updated to the [targetValue] without updating the offset.
-     *
-     * @param targetValue The target value of the animation
-     * @param animationSpec an [AnimationSpec]
-     * @param velocity an initial velocity for the animation
-     * @throws CancellationException if the interaction interrupted by another interaction like a
-     *   gesture interaction or another programmatic interaction like a [animateTo] or [snapTo]
-     *   call.
-     */
-    internal suspend fun animateTo(
-        targetValue: SheetValue,
-        animationSpec: FiniteAnimationSpec<Float>,
-        velocity: Float = anchoredDraggableState.lastVelocity,
-    ) {
-        anchoredDraggableState.anchoredDrag(targetValue = targetValue) { anchors, latestTarget ->
-            val targetOffset = anchors.positionOf(latestTarget)
-            if (!targetOffset.isNaN()) {
-                var prev = if (offset.isNaN()) 0f else offset
-                animate(prev, targetOffset, velocity, animationSpec) { value, velocity ->
-                    // Our onDrag coerces the value within the bounds, but an animation may
-                    // overshoot, for example a spring animation or an overshooting interpolator
-                    // We respect the user's intention and allow the overshoot, but still use
-                    // DraggableState's drag for its mutex.
-                    dragTo(value, velocity)
-                    prev = value
-                }
-            }
-        }
-    }
-
-    /**
-     * Snap to a [targetValue] without any animation.
-     *
-     * @param targetValue The target value of the animation
-     * @throws CancellationException if the interaction interrupted by another interaction like a
-     *   gesture interaction or another programmatic interaction like a [animateTo] or [snapTo]
-     *   call.
-     */
-    internal suspend fun snapTo(targetValue: SheetValue) {
-        anchoredDraggableState.snapTo(targetValue)
-    }
-
-    /**
-     * Find the closest anchor taking into account the velocity and settle at it with an animation.
-     */
-    internal suspend fun settle(velocity: Float) {
-        anchoredDraggableState.settle(velocity)
-    }
-
-    internal var anchoredDraggableMotionSpec: AnimationSpec<Float> = BottomSheetAnimationSpec
-
-    internal var anchoredDraggableState =
-        AnchoredDraggableState(
+    private fun newDrawerState(initialValue: SheetValue) =
+        UnstyledDrawerState(
             initialValue = initialValue,
-            animationSpec = anchoredDraggableMotionSpec,
-            confirmValueChange = confirmValueChange,
-            positionalThreshold = { positionalThreshold() },
-            velocityThreshold = velocityThreshold,
+            snapPoints = SheetSnapPoints,
+            animationSpec = SheetAnimationSpec,
+            dismissAnimationSpec = SheetAnimationSpec,
+            confirmValueChange = { change -> accepts(change.targetValue) },
         )
 
-    internal val offset: Float
-        get() = anchoredDraggableState.offset
+    /** Whether a sheet using this state is in composition. */
+    internal val isAttached: Boolean
+        get() = attachCount > 0
 
-    internal var showMotionSpec: FiniteAnimationSpec<Float> = snap()
+    /** The value the sheet is resting at, or was resting at before a drag or animation began. */
+    public val currentValue: SheetValue
+        get() = drawerState.currentValue
 
-    internal var hideMotionSpec: FiniteAnimationSpec<Float> = snap()
+    /** The value the sheet is moving towards, or [currentValue] when it is at rest. */
+    public val targetValue: SheetValue
+        get() = drawerState.targetValue
 
-    public companion object {
-        /** The default [Saver] implementation for [SheetState]. */
-        public fun Saver(
-            skipPartiallyExpanded: Boolean,
-            positionalThreshold: () -> Float,
-            velocityThreshold: () -> Float,
-            confirmValueChange: (SheetValue) -> Boolean,
-            skipHiddenState: Boolean,
-        ): Saver<SheetState, SheetValue> =
-            Saver(
-                save = { it.currentValue },
-                restore = { savedValue ->
-                    SheetState(
-                        skipPartiallyExpanded,
-                        positionalThreshold,
-                        velocityThreshold,
-                        savedValue,
-                        confirmValueChange,
-                        skipHiddenState,
-                    )
-                },
+    /**
+     * Whether a sheet using this state is in composition and anywhere other than fully hidden
+     * and at rest: true from the moment it starts opening until it has finished hiding, also
+     * when it is hidden again before it finished opening.
+     */
+    public val isVisible: Boolean
+        get() = isAttached &&
+            (
+                currentValue != SheetValue.Hidden ||
+                    targetValue != SheetValue.Hidden ||
+                    !drawerState.isIdle
             )
+
+    /**
+     * Whether the panel has been on screen since this drawer state was created, or is settled
+     * open. It is latched: dragging a panel that is still opening back to the bottom does not
+     * unset it. The drawer only settles at hidden once a viewport has measured it, which having
+     * been on screen proves, see [accepts].
+     */
+    private var shownDrawer: UnstyledDrawerState<SheetValue>? by mutableStateOf(null)
+
+    private val isShown: Boolean
+        get() = shownDrawer === drawerState ||
+            drawerState.currentValue != SheetValue.Hidden ||
+            drawerState.offset > PanelVisibleThreshold
+
+    /** Latches [isShown] for [drawer], called once its panel is seen on screen. */
+    internal suspend fun trackShown(drawer: UnstyledDrawerState<SheetValue>) {
+        snapshotFlow { drawer.currentValue != SheetValue.Hidden || drawer.offset > PanelVisibleThreshold }
+            .first { it }
+        if (drawerState === drawer) shownDrawer = drawer
+    }
+
+    /**
+     * Whether the sheet is composed, which follows the drawer's own visibility rule: the drawer
+     * unmounts its modal, and composes its content in place in a hidden host, when none of these
+     * hold. They are a value other than hidden, a panel still on its way out, and a panel
+     * being dragged or settling after it was on screen (the drawer's `isDragging`, which is not
+     * public, is covered by "not idle"). Composing the sheet only while this is true keeps the
+     * hidden host from composing it. Not idle is only trusted once the panel has been on screen:
+     * before that, a drawer that is waiting for its first measure is not idle either.
+     */
+    internal val isPresented: Boolean
+        get() = drawerState.currentValue != SheetValue.Hidden ||
+            drawerState.targetValue != SheetValue.Hidden ||
+            drawerState.offset > PanelVisibleThreshold ||
+            (isShown && !drawerState.isIdle)
+
+    /**
+     * Whether a request to move to [target] may go ahead. Hidden is refused until the panel has
+     * been on screen: the drawer only settles after a viewport measured it, and a viewport is
+     * only composed while the drawer is presented. The refusal is of "never laid out", not "not
+     * on screen right now": a panel that has been dragged back to the bottom while it was still
+     * opening can be dismissed. A sheet hidden before that is reset by [moveTo] instead.
+     */
+    private fun accepts(target: SheetValue): Boolean =
+        (target != SheetValue.Hidden || isShown) && confirmValueChange(target)
+
+    /**
+     * Animate the sheet in. Returns once the sheet rests, immediately when [confirmValueChange]
+     * vetoes the change, or when no sheet using this state is in composition (or the last one
+     * leaves). Only moves while a sheet using this state is in composition.
+     */
+    public suspend fun show() {
+        moveTo(SheetValue.Expanded)
+    }
+
+    /**
+     * Animate the sheet out. Returns once the sheet rests, immediately when [confirmValueChange]
+     * vetoes the change, or when no sheet using this state is in composition (or the last one
+     * leaves). Only moves while a sheet using this state is in composition. A sheet that is hidden
+     * before any of it was on screen is reset and returns at once.
+     */
+    public suspend fun hide() {
+        moveTo(SheetValue.Hidden)
+    }
+
+    /**
+     * Back on a sheet that has not finished opening, see [SheetOpeningBackHandler]. Same as [hide],
+     * except that [confirmValueChange] is also asked when the panel was never on screen, where
+     * [hide] resets the sheet without asking: this is the user leaving, not the caller.
+     */
+    internal suspend fun navigateBack() {
+        if (!isShown && !confirmValueChange(SheetValue.Hidden)) return
+        hide()
+    }
+
+    private suspend fun moveTo(value: SheetValue) {
+        if (!isAttached) return
+        if (value == SheetValue.Hidden && !isShown) {
+            // Nothing to animate out. Whatever is pending is dropped with the drawer state.
+            if (!drawerState.isAtRest(SheetValue.Hidden)) drawerState = newDrawerState(SheetValue.Hidden)
+            return
+        }
+        val drawer = drawerState
+        drawer.targetValue = value
+        if (drawer.targetValue != value) return
+        snapshotFlow {
+            !isAttached ||
+                drawerState !== drawer ||
+                drawer.targetValue != value ||
+                drawer.isAtRest(value)
+        }.first { it }
+    }
+
+    private fun UnstyledDrawerState<SheetValue>.isAtRest(value: SheetValue) =
+        isIdle && currentValue == value && targetValue == value
+
+    internal fun attach() {
+        attachCount++
+        restoredOpen = false
+    }
+
+    /**
+     * Called after the composition that restored this state: a state restored open is only kept
+     * open when a sheet attached in that composition, so a caller that shows the sheet again
+     * after the restore. Otherwise nothing is on screen and the next sheet must slide in, so the
+     * state starts over hidden. [keepUntilAttached] is for owners that bring their sheet back later
+     * than the first composition, the bottom sheet navigator restores its back stack first.
+     */
+    internal fun settleRestore(keepUntilAttached: Boolean) {
+        if (!restoredOpen || keepUntilAttached) return
+        restoredOpen = false
+        if (!isAttached) drawerState = newDrawerState(SheetValue.Hidden)
+    }
+
+    /** Resets the state to hidden once the last sheet using it is gone. */
+    internal fun detach() {
+        attachCount = (attachCount - 1).coerceAtLeast(0)
+        if (attachCount == 0) drawerState = newDrawerState(SheetValue.Hidden)
+    }
+
+    /**
+     * Animate the sheet in from hidden. Waits for a sheet that is still animating out to finish,
+     * and joins one that is already opening or open.
+     */
+    internal suspend fun present() {
+        snapshotFlow {
+            drawerState.targetValue == SheetValue.Expanded ||
+                (drawerState.isIdle && drawerState.currentValue == SheetValue.Hidden)
+        }.first { it }
+        show()
+    }
+
+    /**
+     * Calls [onDismissed] once each time a sheet that was opening or open ends up hidden and at
+     * rest, however that happened: a scrim tap, a drag, Back or [hide]. The drawer's own
+     * `onDismissed` is not used, it misses dismissals that start before the open animation ends.
+     */
+    internal suspend fun reportDismissals(onDismissed: () -> Unit) {
+        var opened = false
+        snapshotFlow { isVisible }.distinctUntilChanged().collect { visible ->
+            if (visible) {
+                opened = true
+            } else if (opened) {
+                opened = false
+                onDismissed()
+            }
+        }
     }
 }
+
+/** The drawer's own threshold, in pixels, for a panel counting as on screen. */
+private const val PanelVisibleThreshold = 0.5f
 
 public enum class SheetValue {
     Hidden,
     Expanded,
-    PartiallyExpanded,
 }
 
 @Stable
@@ -345,111 +266,61 @@ public object BottomSheetDefaults {
 
     public val windowInsets: WindowInsets
         @Composable get() = WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)
-
-    internal val PositionalThreshold = 56.dp
-
-    internal val VelocityThreshold = 125.dp
 }
 
-internal fun ConsumeSwipeWithinBottomSheetBoundsNestedScrollConnection(
-    sheetState: SheetState,
-    orientation: Orientation,
-    onFling: (velocity: Float) -> Unit,
-): NestedScrollConnection =
-    object : NestedScrollConnection {
-        override fun onPreScroll(
-            available: Offset,
-            source: NestedScrollSource,
-        ): Offset {
-            val delta = available.toFloat()
-            return if (delta < 0 && source == NestedScrollSource.UserInput) {
-                sheetState.anchoredDraggableState.dispatchRawDelta(delta).toOffset()
-            } else {
-                Offset.Zero
-            }
-        }
+/**
+ * Create and remember a [SheetState] for a modal bottom sheet.
+ *
+ * An open sheet is saved: after the activity is recreated (a dark mode, language or font size
+ * change, or process death) a sheet that is shown again in the first composition after the
+ * restore comes back open, with the panel in place instead of sliding in again. The scrim still
+ * fades in. A caller that does not restore its own visibility has no sheet in that composition,
+ * so the state starts over hidden and the next open slides in. A sheet that was hidden, or
+ * animating out, comes back hidden.
+ *
+ * @param skipPartiallyExpanded Kept for source compatibility. The sheet has no partially expanded
+ *   state, so it always expands fully and hides completely.
+ * @param confirmValueChange Optional callback invoked to confirm or veto a pending state change.
+ */
+@Composable
+public fun rememberModalBottomSheetState(
+    @Suppress("UNUSED_PARAMETER") skipPartiallyExpanded: Boolean = false,
+    confirmValueChange: (SheetValue) -> Boolean = { true },
+): SheetState = rememberSheetState(confirmValueChange, keepRestoredUntilAttached = false)
 
-        override fun onPostScroll(
-            consumed: Offset,
-            available: Offset,
-            source: NestedScrollSource,
-        ): Offset =
-            if (source == NestedScrollSource.UserInput) {
-                sheetState.anchoredDraggableState.dispatchRawDelta(available.toFloat()).toOffset()
-            } else {
-                Offset.Zero
-            }
-
-        override suspend fun onPreFling(available: Velocity): Velocity {
-            val toFling = available.toFloat()
-            val currentOffset = sheetState.requireOffset()
-            val minAnchor = sheetState.anchoredDraggableState.anchors.minAnchor()
-            return if (toFling < 0 && currentOffset > minAnchor) {
-                onFling(toFling)
-                // since we go to the anchor with tween settling, consume all for the best UX
-                available
-            } else {
-                Velocity.Zero
-            }
-        }
-
-        override suspend fun onPostFling(
-            consumed: Velocity,
-            available: Velocity,
-        ): Velocity {
-            onFling(available.toFloat())
-            return available
-        }
-
-        private fun Float.toOffset(): Offset =
-            Offset(
-                x = if (orientation == Orientation.Horizontal) this else 0f,
-                y = if (orientation == Orientation.Vertical) this else 0f,
-            )
-
-        @JvmName("velocityToFloat")
-        private fun Velocity.toFloat() = if (orientation == Orientation.Horizontal) x else y
-
-        @JvmName("offsetToFloat")
-        private fun Offset.toFloat(): Float = if (orientation == Orientation.Horizontal) x else y
-    }
-
+/** [rememberModalBottomSheetState] for an owner that attaches its sheet later than the first composition. */
 @Composable
 internal fun rememberSheetState(
-    skipPartiallyExpanded: Boolean = false,
-    confirmValueChange: (SheetValue) -> Boolean = { true },
-    initialValue: SheetValue = SheetValue.Hidden,
-    skipHiddenState: Boolean = false,
-    positionalThreshold: Dp = BottomSheetDefaults.PositionalThreshold,
-    velocityThreshold: Dp = BottomSheetDefaults.VelocityThreshold,
+    confirmValueChange: (SheetValue) -> Boolean,
+    keepRestoredUntilAttached: Boolean,
 ): SheetState {
-    val density = LocalDensity.current
-    val positionalThresholdToPx = { with(density) { positionalThreshold.toPx() } }
-    val velocityThresholdToPx = { with(density) { velocityThreshold.toPx() } }
-    return rememberSaveable(
-        skipPartiallyExpanded,
-        confirmValueChange,
-        skipHiddenState,
-        saver =
-            SheetState.Saver(
-                skipPartiallyExpanded = skipPartiallyExpanded,
-                positionalThreshold = positionalThresholdToPx,
-                velocityThreshold = velocityThresholdToPx,
-                confirmValueChange = confirmValueChange,
-                skipHiddenState = skipHiddenState,
-            ),
+    val state = rememberSaveable(
+        saver = Saver<SheetState, Boolean>(
+            save = {
+                it.isAttached && it.currentValue == SheetValue.Expanded &&
+                    it.targetValue == SheetValue.Expanded
+            },
+            restore = { open ->
+                SheetState(
+                    initialValue = if (open) SheetValue.Expanded else SheetValue.Hidden,
+                    confirmValueChange = confirmValueChange,
+                )
+            },
+        ),
     ) {
-        SheetState(
-            skipPartiallyExpanded,
-            positionalThresholdToPx,
-            velocityThresholdToPx,
-            initialValue,
-            confirmValueChange,
-            skipHiddenState,
-        )
+        SheetState(initialValue = SheetValue.Hidden, confirmValueChange = confirmValueChange)
     }
+    SideEffect {
+        state.confirmValueChange = confirmValueChange
+        state.settleRestore(keepRestoredUntilAttached)
+    }
+    return state
 }
 
-/** A function that provides the default animation spec used by [SheetState]. */
-private val BottomSheetAnimationSpec: AnimationSpec<Float> =
-    tween(durationMillis = 300, easing = FastOutSlowInEasing)
+private val SheetSnapPoints = DrawerSnapPoints<SheetValue> {
+    SheetValue.Hidden at DrawerSnapPoint.Zero
+    SheetValue.Expanded at DrawerSnapPoint.ContentSize
+}
+
+/** What the old sheet's `DefaultSpatial` and `FastEffects` motion tokens both resolved to. */
+internal val SheetAnimationSpec = tween<Float>(durationMillis = 300, easing = FastOutSlowInEasing)

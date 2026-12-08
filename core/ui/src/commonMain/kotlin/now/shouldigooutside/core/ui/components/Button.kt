@@ -2,6 +2,7 @@ package now.shouldigooutside.core.ui.components
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -20,11 +21,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
@@ -32,9 +32,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.composeunstyled.UnstyledButton
 import now.shouldigooutside.core.ui.AppTheme
 import now.shouldigooutside.core.ui.LocalContainerColor
 import now.shouldigooutside.core.ui.LocalContentColor
+import now.shouldigooutside.core.ui.LocalHaptics
 import now.shouldigooutside.core.ui.LocalTextStyle
 import now.shouldigooutside.core.ui.components.BrutalDefaults.DisabledAlpha
 import now.shouldigooutside.core.ui.components.progressindicators.CircularProgressIndicator
@@ -43,6 +45,7 @@ import now.shouldigooutside.core.ui.foundation.ButtonElevation
 import now.shouldigooutside.core.ui.foundation.ripple
 import now.shouldigooutside.core.ui.ktx.disabled
 import now.shouldigooutside.core.ui.preview.AppPreview
+import now.shouldigooutside.core.ui.wrap
 
 @Composable
 public fun Button(
@@ -168,6 +171,7 @@ internal fun ButtonComponent(
             color = style.colors.borderColor,
         )
     }
+    val minConstraints = remember { MinConstraintsRelay() }
 
     val shadowElevation = style.elevation?.shadowElevation(enabled, interactionSource)?.value ?: 0.dp
 
@@ -181,22 +185,25 @@ internal fun ButtonComponent(
             if (style.elevation != null) null else ripple(color = contentColor)
         }
 
-        Surface(
-            onClick = onClick,
-            modifier =
-                modifier
-                    .defaultMinSize(minHeight = minHeight)
-                    .semantics { role = Role.Button },
-            enabled = enabled,
-            shape = style.shape,
-            color = containerColor,
-            contentColor = contentColor,
-            border = borderStroke,
-            interactionSource = interactionSource,
-            indication = indication,
+        val haptics = LocalHaptics.current
+        val clickHandler = if (haptics.enabled) haptics.wrap(onClick) else onClick
+
+        CompositionLocalProvider(
+            LocalContainerColor provides containerColor,
+            LocalContentColor provides contentColor,
         ) {
-            CompositionLocalProvider(
-                LocalContainerColor provides containerColor,
+            UnstyledButton(
+                onClick = clickHandler,
+                enabled = enabled,
+                modifier =
+                    modifier
+                        .defaultMinSize(minHeight = minHeight)
+                        .border(borderStroke, style.shape)
+                        .background(color = containerColor, shape = style.shape)
+                        .clip(style.shape)
+                        .captureMinConstraints(minConstraints),
+                indication = indication,
+                interactionSource = interactionSource,
             ) {
                 DefaultButtonContent(
                     text = text,
@@ -205,12 +212,44 @@ internal fun ButtonComponent(
                     loadingContent = loadingContent,
                     contentColor = contentColor,
                     content = content,
-                    modifier = Modifier.padding(contentPadding),
+                    modifier = Modifier
+                        .applyCapturedMinConstraints(minConstraints)
+                        .padding(contentPadding),
                 )
             }
         }
     }
 }
+
+/**
+ * Carries the minimum constraints of a button's box to its content. The box of `UnstyledButton`
+ * loosens them for its child, while the `Surface` the buttons were built on passed them on.
+ */
+internal class MinConstraintsRelay {
+    var minWidth: Int = 0
+    var minHeight: Int = 0
+}
+
+/** Records the minimum constraints the box of the button is measured with. Apply it last. */
+internal fun Modifier.captureMinConstraints(relay: MinConstraintsRelay): Modifier =
+    layout { measurable, constraints ->
+        relay.minWidth = constraints.minWidth
+        relay.minHeight = constraints.minHeight
+        val placeable = measurable.measure(constraints)
+        layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+    }
+
+/** Measures the content with the minimum constraints recorded by [captureMinConstraints]. */
+internal fun Modifier.applyCapturedMinConstraints(relay: MinConstraintsRelay): Modifier =
+    layout { measurable, constraints ->
+        val placeable = measurable.measure(
+            constraints.copy(
+                minWidth = relay.minWidth.coerceIn(constraints.minWidth, constraints.maxWidth),
+                minHeight = relay.minHeight.coerceIn(constraints.minHeight, constraints.maxHeight),
+            ),
+        )
+        layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+    }
 
 @Composable
 private fun DefaultButtonContent(

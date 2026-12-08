@@ -1,7 +1,6 @@
 package now.shouldigooutside.forecast.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -82,46 +81,42 @@ internal fun Header(
                 .padding(top = 4.dp),
         ) {
             if (hasMultipleActivities) {
-                Box {
-                    Button(
-                        onClick = { showActivityDropdown = !showActivityDropdown },
-                        shape = AppTheme.shapes.extraSmall,
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
-                        variant = ButtonVariant.TertiaryElevated,
-                    ) {
-                        Text(
-                            text = selectedActivity.rememberDisplayName(),
-                            style = AppTheme.typography.h2,
-                        )
-                    }
-
-                    DropdownMenu(
-                        expanded = showActivityDropdown,
-                        containerColor = AppTheme.colors.tertiary,
-                        onDismissRequest = { showActivityDropdown = false },
-                    ) {
-                        val otherActivities = remember(activities, selectedActivity) {
-                            activities.filter { it != selectedActivity }
-                        }
-                        otherActivities.forEachIndexed { index, activity ->
-                            DropdownMenuItem(
-                                text = {
-                                    Text(
-                                        text = activity.rememberDisplayName(),
-                                        style = AppTheme.typography.h3,
-                                    )
-                                },
-                                onClick = {
-                                    showActivityDropdown = false
-                                    changeActivity(activity)
-                                },
-                                colors = MenuDefaults.itemColors(
-                                    textColor = AppTheme.colors.onTertiary,
-                                ),
+                DropdownMenu(
+                    expanded = showActivityDropdown,
+                    containerColor = AppTheme.colors.tertiary,
+                    onExpandedChange = { showActivityDropdown = it },
+                    anchor = {
+                        Button(
+                            onClick = { showActivityDropdown = !showActivityDropdown },
+                            shape = AppTheme.shapes.extraSmall,
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                            variant = ButtonVariant.TertiaryElevated,
+                        ) {
+                            Text(
+                                text = selectedActivity.rememberDisplayName(),
+                                style = AppTheme.typography.h2,
                             )
-                            if (index != otherActivities.lastIndex) {
-                                HorizontalDivider()
-                            }
+                        }
+                    },
+                ) {
+                    val otherActivities = remember(activities, selectedActivity) {
+                        activities.filter { it != selectedActivity }
+                    }
+                    otherActivities.forEachIndexed { index, activity ->
+                        DropdownMenuItem(
+                            text = {
+                                Text(
+                                    text = activity.rememberDisplayName(),
+                                    style = AppTheme.typography.h3,
+                                )
+                            },
+                            onClick = { changeActivity(activity) },
+                            colors = MenuDefaults.itemColors(
+                                textColor = AppTheme.colors.onTertiary,
+                            ),
+                        )
+                        if (index != otherActivities.lastIndex) {
+                            HorizontalDivider()
                         }
                     }
                 }
