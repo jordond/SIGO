@@ -21,7 +21,7 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v7
         with:
-          node-version: 24
+          node-version: 26
 
       - name: Setup kit
         uses: jordond/kit/.github/actions/setup@ca4f49a0c029ff85d04a25b464814f33dce9b091 # v0.27.0
