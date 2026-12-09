@@ -124,7 +124,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: 24
+          node-version: 26
 
       - name: Copy sample app-env
         run: cp ./.github/ci-app-env.properties ./app-env.properties
