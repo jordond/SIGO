@@ -83,11 +83,21 @@ internal fun KotlinMultiplatformExtension.configurePlatforms(
             .findByType(KotlinMultiplatformAndroidLibraryTarget::class.java)
             ?.apply {
                 namespace = project.buildNamespace(name)
-                compileSdk = project.libs
-                    .findVersion("app-android-sdk-compile")
-                    .get()
-                    .toString()
-                    .toInt()
+                compileSdk {
+                    version = release(
+                        project.libs
+                            .findVersion("app-android-sdk-compile")
+                            .get()
+                            .toString()
+                            .toInt(),
+                    ) {
+                        minorApiLevel = project.libs
+                            .findVersion("app-android-sdk-compileMinor")
+                            .get()
+                            .toString()
+                            .toInt()
+                    }
+                }
 
                 minSdk = project.libs
                     .findVersion("app-android-sdk-min")

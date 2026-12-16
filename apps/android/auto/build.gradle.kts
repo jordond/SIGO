@@ -4,9 +4,17 @@ plugins {
 
 android {
     namespace = "now.shouldigooutside.auto"
-    compileSdk = libs.versions.app.android.sdk.compile
-        .get()
-        .toInt()
+    compileSdk {
+        version = release(
+            libs.versions.app.android.sdk.compile
+                .get()
+                .toInt(),
+        ) {
+            minorApiLevel = libs.versions.app.android.sdk.compileMinor
+                .get()
+                .toInt()
+        }
+    }
 
     defaultConfig {
         minSdk = libs.versions.app.android.sdk.min
